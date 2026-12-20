@@ -1,0 +1,9 @@
+/* Presentation only. Existing dashboards keep their markup and JavaScript. */
+:root{--bg:#f7f6ef;--bg2:#eeeee4;--sidebar-bg:#172e24;--sidebar-text:#e4ede4;--sidebar-active:#336348;--surface:#fffefa;--surface2:#f4f3e9;--glass:#fffefa;--glass-border:#d9ded3;--text:#17251f;--text2:#47584d;--text3:#54655a;--bg-primary:#f7f6ef;--bg-secondary:#fffefa;--bg-card:#fffefa;--bg-glass:#fffefa;--bg-topbar:#fffefa;--text-primary:#17251f;--text-secondary:#47584d;--text-muted:#54655a;--border:#d9ded3;--border-strong:#a9b8ad}
+:root[data-theme=dark]{--bg:#151e19;--bg2:#1e2b23;--sidebar-bg:#14271d;--sidebar-text:#e4ede4;--surface:#1e2b23;--surface2:#26362b;--glass:#1e2b23;--glass-border:#46554b;--text:#f1f0e8;--text2:#c4cec3;--text3:#beccc1;--bg-primary:#151e19;--bg-secondary:#1e2b23;--bg-card:#1e2b23;--bg-glass:#1e2b23;--bg-topbar:#1e2b23;--text-primary:#f1f0e8;--text-secondary:#c4cec3;--text-muted:#beccc1;--border:#46554b;--border-strong:#687a6f}
+.login-wrap{background:linear-gradient(135deg,var(--bg),var(--bg2))}
+.login-box,.login-card{border:1px solid var(--border);border-top:5px solid #bd8e31;border-radius:14px}
+.login-logo-icon,.btn-login-submit,.login-card .btn-primary{background:#244433;color:#fffefa}
+.login-logo-icon{box-shadow:none}.btn-login-submit{box-shadow:0 4px 14px #24443336}
+:focus-visible{outline:3px solid #ba8733;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.login-box,.login-card,.bg-orb{animation:none}}

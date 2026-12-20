@@ -1,0 +1,73 @@
+'use strict';
+(() => {
+ const root=document.documentElement, $=s=>document.querySelector(s);
+ const read=k=>{try{return localStorage.getItem(k)}catch{return null}};
+ const write=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
+ const hindi={
+ navServices:'सेवाएँ',navProjects:'साइट की तस्वीरें',navDocuments:'दस्तावेज़',navContact:'संपर्क',navPortal:'टीम लॉगिन',
+ heroEyebrow:'सिविल वर्क · लेबर कॉन्ट्रैक्टिंग',heroTitle:'निर्माण की शुरुआत काम की स्पष्ट रूपरेखा से।',
+ heroCopy:'PS Construction गुरुग्राम में सिविल निर्माण, कुशल कामगारों की टीम और रोज़ाना साइट के काम का समन्वय करता है।',
+ heroContact:'अपने प्रोजेक्ट पर बात करें ↗',heroDocs:'दस्तावेज़ देखें ↓',fact1:'स्थान',fact2:'संस्थापक',fact3:'संपर्क',
+ servicesTag:'01 / सेवाएँ',servicesTitle:'हम कौन से काम करते हैं',servicesIntro:'साइट का स्थान, काम की मौजूदा स्थिति और ड्रॉइंग शेयर करें, ताकि काम पर बात हो सके।',
+ s1:'सिविल निर्माण',s1body:'तय ड्रॉइंग और कार्यक्षेत्र के अनुसार आवासीय और व्यावसायिक साइटों पर सिविल और स्ट्रक्चरल काम।',
+ s2:'लेबर कॉन्ट्रैक्टिंग',s2body:'काम, साइट की स्थिति और समय-सारणी के अनुसार कुशल और सामान्य कामगारों की टीम।',
+ s3:'साइट समन्वय',s3body:'रोज़ के काम की योजना, टीमों का समन्वय और प्रगति की जानकारी।',
+ s4:'फिनिशिंग और सुविधाएँ',s4body:'तय कार्यक्षेत्र के अनुसार इंटीरियर फिनिशिंग और इलेक्ट्रिकल व प्लंबिंग कार्य का समन्वय।',
+ workTag:'02 / साइट की तस्वीरें',workTitle:'साइट की झलक',workIntro:'PS Construction की गैलरी से निर्माण और इमारतों की तस्वीरें।',work1:'निर्माणाधीन इमारत',work2:'इमारतों का बाहरी दृश्य',
+ aboutTag:'03 / कंपनी',aboutTitle:'साइट के काम पर हमारा ध्यान है।',aboutCopy:'प्रदीप शर्मा द्वारा स्थापित PS Construction गुरुग्राम का पारिवारिक व्यवसाय है। हमारी टीम सिविल कॉन्ट्रैक्टिंग, कामगारों की व्यवस्था और साइट समन्वय करती है।',
+ step1:'बताएँ आप क्या बनवा रहे हैं',step1body:'स्थान, अनुमानित क्षेत्रफल और काम की जानकारी दें।',
+ step2:'कार्य का दायरा तय करें',step2body:'सामग्री कौन देगा, क्या शामिल है और काम की नाप कैसे होगी, इस पर बात करें।',
+ step3:'लिखित में पुष्टि करें',step3body:'काम शुरू होने से पहले कोटेशन, चरण और एग्रीमेंट देखें।',
+ docsTag:'04 / डाउनलोड',docsTitle:'रेट और एग्रीमेंट',docsIntro:'रेट दस्तावेज़ संदर्भ के लिए हैं। अपने प्रोजेक्ट का दायरा और अंतिम कोटेशन टीम से तय करें।',
+ docsAskTitle:'रेट या एग्रीमेंट चाहिए?',docsAsk:'जब तक दस्तावेज़ ऑनलाइन उपलब्ध नहीं हैं, उनकी कॉपी के लिए टीम से संपर्क करें।',docsAskButton:'WhatsApp पर पूछें ↗',
+ contactTag:'05 / संपर्क',contactTitle:'अपनी साइट के बारे में बात करें।',contactIntro:'साइट का स्थान, काम की मौजूदा स्थिति और शुरू करने की तारीख बताएँ।',
+ phone:'फ़ोन / WhatsApp',location:'स्थान',map:'गुरुग्राम · मैप पर देखें ↗',hours:'काम का समय',hoursValue:'सोम–शनि, सुबह 8 से शाम 5 बजे',
+ formTitle:'प्रोजेक्ट की पूछताछ',formIntro:'WhatsApp में एक ड्राफ़्ट खुलेगा। वहाँ Send दबाने पर ही मैसेज भेजा जाएगा।',
+ formName:'आपका नाम',formPhone:'फ़ोन नंबर',formProject:'काम का प्रकार',formMessage:'साइट की जानकारी',formSend:'WhatsApp ड्राफ़्ट खोलें ↗',
+ docRate1:'रेट शीट 1',docRate2:'रेट शीट 2',docAgreement:'निर्माण एग्रीमेंट',download:'PDF डाउनलोड करें',
+ install:'ऐप इंस्टॉल करें'
+ };
+ const entries=Array.from(document.querySelectorAll('[data-copy]'),node=>[node,node.innerHTML]);
+ const lang=$('#language'), theme=$('#theme');
+ function setLang(code){
+  root.lang=code;write('ps-language',code);
+  for(const [node,original] of entries){
+   const translation=hindi[node.dataset.copy];
+   if(code==='hi'&&translation)node.textContent=translation;
+   else if(node.innerHTML!==original)node.innerHTML=original;
+  }
+  lang.textContent=code==='hi'?'English':'हिन्दी';
+  lang.setAttribute('aria-label',code==='hi'?'Read in English':'Read in Hindi');
+ }
+ function setTheme(dark){
+  root.dataset.theme=dark?'dark':'light';theme.setAttribute('aria-pressed',String(dark));
+  write('theme',root.dataset.theme);
+ }
+ setLang(read('ps-language')==='hi'?'hi':'en');
+ setTheme(read('theme')==='dark'||(!read('theme')&&matchMedia('(prefers-color-scheme: dark)').matches));
+ lang.addEventListener('click',()=>setLang(root.lang==='hi'?'en':'hi'));
+ theme.addEventListener('click',()=>setTheme(root.dataset.theme!=='dark'));
+ const portal=$('.portal');
+ document.addEventListener('click',e=>{if(portal.open&&!portal.contains(e.target))portal.open=false});
+ portal.addEventListener('keydown',e=>{if(e.key==='Escape'&&portal.open){portal.open=false;portal.querySelector('summary').focus()}});
+ const form=$('#enquiry'), status=$('#enquiry-status');
+ form.addEventListener('submit',e=>{
+  e.preventDefault();
+  const data=new FormData(form);
+  const fields=['name','phone','project','message'].map(k=>String(data.get(k)||'').trim());
+  if(fields.some(v=>!v)||!/^\+?[\d\s().-]{7,30}$/.test(fields[1])||fields[1].replace(/\D/g,'').length<7){
+   status.textContent=root.lang==='hi'?'सभी जानकारी और सही फ़ोन नंबर भरें।':'Enter all details and a valid phone number.';return;
+  }
+  const [name,phone,project,message]=fields;
+  const url=new URL('https://wa.me/919410228881');
+  url.searchParams.set('text',['PS Construction enquiry','Name: '+name,'Phone: '+phone,'Work: '+project,'Site details: '+message].join('\n'));
+  status.textContent=root.lang==='hi'?'WhatsApp में ड्राफ़्ट खुल रहा है।':'Opening the draft in WhatsApp…';
+  location.assign(url.href);
+ });
+ const install=$('#install');
+ let installPrompt;
+ if('serviceWorker' in navigator) window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;install.hidden=false});
+ install.addEventListener('click',async()=>{if(!installPrompt)return;const prompt=installPrompt;installPrompt=null;await prompt.prompt();install.hidden=true});
+ window.addEventListener('appinstalled',()=>{install.hidden=true;installPrompt=null});
+})();
