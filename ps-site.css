@@ -16,3 +16,5 @@ a{color:inherit;text-underline-offset:.24em}img{max-width:100%;display:block}but
 @media(max-width:380px){.brand strong{font-size:.9rem}.brand small{font-size:.5rem}.masthead .brand img{width:36px;height:36px}.navbar{gap:.45rem}.nav-actions{gap:.25rem}.plain,.portal summary{font-size:.72rem;padding:.38rem}.navigation{font-size:.75rem}.field-grid{grid-template-columns:1fr;gap:0}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 .doc-grid .docs-request{grid-column:1/-1;max-width:720px}.hero-photo img{width:100%}
+
+.doc-grid .docs-rates{grid-column:auto;max-width:none}

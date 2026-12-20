@@ -19,12 +19,12 @@
  step2:'कार्य का दायरा तय करें',step2body:'सामग्री कौन देगा, क्या शामिल है और काम की नाप कैसे होगी, इस पर बात करें।',
  step3:'लिखित में पुष्टि करें',step3body:'काम शुरू होने से पहले कोटेशन, चरण और एग्रीमेंट देखें।',
  docsTag:'04 / डाउनलोड',docsTitle:'रेट और एग्रीमेंट',docsIntro:'रेट दस्तावेज़ संदर्भ के लिए हैं। अपने प्रोजेक्ट का दायरा और अंतिम कोटेशन टीम से तय करें।',
- docsAskTitle:'रेट या एग्रीमेंट चाहिए?',docsAsk:'जब तक दस्तावेज़ ऑनलाइन उपलब्ध नहीं हैं, उनकी कॉपी के लिए टीम से संपर्क करें।',docsAskButton:'WhatsApp पर पूछें ↗',
+ docsAskTitle:'रेट शीट चाहिए?',docsAsk:'अपने प्रोजेक्ट के लिए सही रेट शीट टीम से माँगें।',docsAskButton:'WhatsApp पर पूछें ↗',
  contactTag:'05 / संपर्क',contactTitle:'अपनी साइट के बारे में बात करें।',contactIntro:'साइट का स्थान, काम की मौजूदा स्थिति और शुरू करने की तारीख बताएँ।',
  phone:'फ़ोन / WhatsApp',location:'स्थान',map:'गुरुग्राम · मैप पर देखें ↗',hours:'काम का समय',hoursValue:'सोम–शनि, सुबह 8 से शाम 5 बजे',
  formTitle:'प्रोजेक्ट की पूछताछ',formIntro:'WhatsApp में एक ड्राफ़्ट खुलेगा। वहाँ Send दबाने पर ही मैसेज भेजा जाएगा।',
  formName:'आपका नाम',formPhone:'फ़ोन नंबर',formProject:'काम का प्रकार',formMessage:'साइट की जानकारी',formSend:'WhatsApp ड्राफ़्ट खोलें ↗',
- docRate1:'रेट शीट 1',docRate2:'रेट शीट 2',docAgreement:'निर्माण एग्रीमेंट',download:'PDF डाउनलोड करें',
+ docRate1:'रेट शीट 1',docRate2:'रेट शीट 2',docAgreement:'निर्माण एग्रीमेंट',docAgreementBody:'कंपनी का मूल खाली प्रारूप। प्रिंट करके साइट और काम की जानकारी हाथ से भरें।',download:'PDF डाउनलोड करें',
  install:'ऐप इंस्टॉल करें'
  };
  const entries=Array.from(document.querySelectorAll('[data-copy]'),node=>[node,node.innerHTML]);
