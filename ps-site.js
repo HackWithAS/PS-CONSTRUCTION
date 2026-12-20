@@ -5,7 +5,7 @@
  const write=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
  const hindi={
  navServices:'सेवाएँ',navProjects:'साइट की तस्वीरें',navDocuments:'दस्तावेज़',navContact:'संपर्क',navPortal:'टीम लॉगिन',
- heroEyebrow:'सिविल वर्क · लेबर कॉन्ट्रैक्टिंग',heroTitle:'निर्माण की शुरुआत काम की स्पष्ट रूपरेखा से।',
+ heroEyebrow:'सिविल वर्क · लेबर कॉन्ट्रैक्टिंग',heroTitle:'पीएस कंस्ट्रक्शन, गुरुग्राम',
  heroCopy:'PS Construction गुरुग्राम में सिविल निर्माण, कुशल कामगारों की टीम और रोज़ाना साइट के काम का समन्वय करता है।',
  heroContact:'अपने प्रोजेक्ट पर बात करें ↗',heroDocs:'दस्तावेज़ देखें ↓',fact1:'स्थान',fact2:'संस्थापक',fact3:'संपर्क',
  servicesTag:'01 / सेवाएँ',servicesTitle:'हम कौन से काम करते हैं',servicesIntro:'साइट का स्थान, काम की मौजूदा स्थिति और ड्रॉइंग शेयर करें, ताकि काम पर बात हो सके।',
@@ -21,7 +21,7 @@
  docsTag:'04 / डाउनलोड',docsTitle:'भुगतान अनुसूची और एग्रीमेंट',docsIntro:'प्रोजेक्ट की भुगतान अनुसूची या खाली एग्रीमेंट डाउनलोड करें। अपने प्रोजेक्ट का कार्यक्षेत्र और भुगतान की शर्तें टीम से तय करें।',
  mainScheduleTitle:'मुख्य भुगतान अनुसूची',mainScheduleDesc:'मुख्य प्रोजेक्ट के निर्माण चरण और भुगतान की रकम।',siteScheduleTitle:'साइट की भुगतान अनुसूचियाँ',siteScheduleDesc:'C1–C4 और B–6 की अलग भुगतान अनुसूचियाँ, एक ही पेज पर।',viewPage:'पेज देखें ↗',
  contactTag:'05 / संपर्क',contactTitle:'अपनी साइट के बारे में बात करें।',contactIntro:'साइट का स्थान, काम की मौजूदा स्थिति और शुरू करने की तारीख बताएँ।',
- phone:'फ़ोन / WhatsApp',location:'स्थान',map:'गुरुग्राम · मैप पर देखें ↗',hours:'काम का समय',hoursValue:'सोम–शनि, सुबह 8 से शाम 5 बजे',
+ phone:'फ़ोन / WhatsApp',location:'स्थान',map:'गुरुग्राम · मैप पर देखें ↗',googleProfile:'Google पर पीएस कंस्ट्रक्शन ↗',hours:'काम का समय',hoursValue:'सोम–शनि, सुबह 8 से शाम 5 बजे',
  formTitle:'प्रोजेक्ट की पूछताछ',formIntro:'WhatsApp में एक ड्राफ़्ट खुलेगा। वहाँ Send दबाने पर ही मैसेज भेजा जाएगा।',
  formName:'आपका नाम',formPhone:'फ़ोन नंबर',formProject:'काम का प्रकार',formMessage:'साइट की जानकारी',formSend:'WhatsApp ड्राफ़्ट खोलें ↗',
  docRate1:'रेट शीट 1',docRate2:'रेट शीट 2',docAgreement:'निर्माण एग्रीमेंट',docAgreementBody:'कंपनी का मूल खाली प्रारूप। प्रिंट करके साइट और काम की जानकारी हाथ से भरें।',download:'PDF डाउनलोड करें',
