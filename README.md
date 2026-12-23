@@ -1,0 +1,56 @@
+# PS Construction Gurugram
+
+A responsive website and worker-management portal for my family's construction business in Gurugram, Haryana. The public site explains civil and labour contracting services, shows site photos, makes company documents accessible, and lets prospective customers prepare a project enquiry.
+
+**Live public website:** [psconstructiongurugram.vercel.app](https://psconstructiongurugram.vercel.app/)
+
+## What the project includes
+
+- Responsive public pages for civil construction and labour contracting.
+- English/Hindi homepage toggle and light/dark theme preferences.
+- Document preview pages and downloadable payment schedules and blank agreement format.
+- A JavaScript enquiry form that opens a WhatsApp draft for the visitor to review and send.
+- Separate existing admin and worker dashboards with Firebase-backed attendance, overtime and payment workflows.
+- Local-business structured data, canonical service pages, sitemap and robots.txt for search discovery.
+
+## Project structure
+
+| File | Purpose |
+| --- | --- |
+| `index.html` | Main public website and enquiry form |
+| `civil-construction-gurugram.html`, `labour-contractor-gurugram.html` | Dedicated service information pages |
+| `payment-schedule.html`, `site-payment-schedules.html` | Document preview and download pages |
+| `ps-site.css`, `ps-site.js` | Public styling, language, theme and enquiry interactions |
+| `admin-dashboard.html`, `labour-dashboard.html`, `ps-portal.css` | Existing worker-management interfaces |
+| `robots.txt`, `sitemap.xml`, `manifest.json` | Public discovery and install metadata |
+| `tests/test_public_site.py` | Offline public-site smoke checks |
+
+The website uses HTML, CSS and vanilla JavaScript, alongside the existing Firebase web SDK integration in the employee portals. It has no frontend build step.
+
+## Preview the public site locally
+
+With Git and Python 3.10 or newer installed:
+
+```sh
+git clone https://github.com/HackWithAS/PS-CONSTRUCTION.git
+cd PS-CONSTRUCTION
+python -m http.server 8000
+```
+
+Open <http://localhost:8000/>. The public service and document pages work without a Firebase login.
+
+**Public preview only:** the existing dashboards reference a live backend. Do not use real worker credentials or enter attendance, payroll or personal information while testing a clone. A separately authorized, isolated Firebase project and reviewed access rules are needed for backend testing. Production rules are not included in this repository; this README does not certify the dashboard's access control.
+
+## Run the checks
+
+```sh
+python -m unittest discover -s tests -p 'test_*.py' -v
+```
+
+The standard-library checks validate local assets, internal links and fragments, document file headers and download controls, public page metadata, structured-data JSON, sitemap/canonical consistency, and manifest assets. They do not contact WhatsApp, Firebase, Google or other services, open the portals, validate document terms, or test live credentials.
+
+For a manual UI review, preview at phone and desktop widths, switch the theme and language, and inspect the document links. Use synthetic enquiry details only; do not send test messages to the business.
+
+## Interview discussion
+
+This project demonstrates a practical use case for semantic HTML, responsive CSS, JavaScript form handling, integrating an existing backend, and maintaining an accessible public website. The public download pages support specific project documents, not a general price quote. This project README and its automated public-site checks were prepared with AI-assisted development; the checks are reproducible locally.
