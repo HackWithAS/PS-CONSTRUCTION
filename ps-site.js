@@ -22,7 +22,7 @@
  mainScheduleTitle:'मुख्य भुगतान अनुसूची',mainScheduleDesc:'मुख्य प्रोजेक्ट के निर्माण चरण और भुगतान की रकम।',siteScheduleTitle:'साइट की भुगतान अनुसूचियाँ',siteScheduleDesc:'C1–C4 और B–6 की अलग भुगतान अनुसूचियाँ, एक ही पेज पर।',viewPage:'पेज देखें ↗',
  contactTag:'05 / संपर्क',contactTitle:'अपनी साइट के बारे में बात करें।',contactIntro:'साइट का स्थान, काम की मौजूदा स्थिति और शुरू करने की तारीख बताएँ।',
  phone:'फ़ोन / WhatsApp',location:'स्थान',map:'गुरुग्राम · मैप पर देखें ↗',googleProfile:'Google पर पीएस कंस्ट्रक्शन ↗',hours:'काम का समय',hoursValue:'सोम–शनि, सुबह 8 से शाम 5 बजे',
- formTitle:'प्रोजेक्ट की पूछताछ',formIntro:'WhatsApp में एक ड्राफ़्ट खुलेगा। वहाँ Send दबाने पर ही मैसेज भेजा जाएगा।',
+ formFallback:'WhatsApp पर पीएस कंस्ट्रक्शन से संपर्क करें',formTitle:'प्रोजेक्ट की पूछताछ',formIntro:'WhatsApp में एक ड्राफ़्ट खुलेगा। वहाँ Send दबाने पर ही मैसेज भेजा जाएगा।',
  formName:'आपका नाम',formPhone:'फ़ोन नंबर',formProject:'काम का प्रकार',formMessage:'साइट की जानकारी',formSend:'WhatsApp ड्राफ़्ट खोलें ↗',
  docRate1:'रेट शीट 1',docRate2:'रेट शीट 2',docAgreement:'निर्माण एग्रीमेंट',docAgreementBody:'कंपनी का मूल खाली प्रारूप। प्रिंट करके साइट और काम की जानकारी हाथ से भरें।',download:'PDF डाउनलोड करें',
  install:'ऐप इंस्टॉल करें'
@@ -50,7 +50,7 @@
  const portal=$('.portal');
  document.addEventListener('click',e=>{if(portal.open&&!portal.contains(e.target))portal.open=false});
  portal.addEventListener('keydown',e=>{if(e.key==='Escape'&&portal.open){portal.open=false;portal.querySelector('summary').focus()}});
- const form=$('#enquiry'), status=$('#enquiry-status');
+ const form=$('#enquiry'), status=$('#enquiry-status'), fallback=$('#enquiry-fallback');
  form.addEventListener('submit',e=>{
   e.preventDefault();
   const data=new FormData(form);
@@ -64,6 +64,11 @@
   status.textContent=root.lang==='hi'?'WhatsApp में ड्राफ़्ट खुल रहा है।':'Opening the draft in WhatsApp…';
   location.assign(url.href);
  });
+ // Reveal the form only after the submit handler is ready. Without JavaScript,
+ // the plain WhatsApp link remains usable and private details are never submitted
+ // to this static page by a native GET request.
+ form.hidden=false;
+ fallback.hidden=true;
  const install=$('#install');
  let installPrompt;
  if('serviceWorker' in navigator) window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));

@@ -106,16 +106,18 @@
       <p data-copy="contactIntro">Tell us where the site is, what stage it’s at and when you need work to start.</p>
       <dl class="contact-list"><div><dt data-copy="phone">Phone / WhatsApp</dt><dd><a href="tel:+919410228881">+91 94102 28881</a></dd></div><div><dt>Email</dt><dd><a href="mailto:ayushssharmaa@gmail.com">ayushssharmaa@gmail.com</a></dd></div><div><dt data-copy="location">Location</dt><dd><a href="https://maps.app.goo.gl/u6Ge9mTWHmH6fvue8?g_st=ac" target="_blank" rel="noopener noreferrer" data-copy="map">Gurugram · View on Maps ↗</a><br><a href="https://share.google/MqTSzPCHUqErl48Mp" target="_blank" rel="noopener noreferrer" data-copy="googleProfile">PS Construction on Google ↗</a></dd></div><div><dt data-copy="hours">Working hours</dt><dd data-copy="hoursValue">Mon–Sat, 8 am–5 pm</dd></div></dl>
     </div>
-    <form id="enquiry" class="enquiry">
-      <h3 data-copy="formTitle">Project enquiry</h3>
-      <p data-copy="formIntro">This opens a draft in WhatsApp. Nothing is sent until you send it there.</p>
-      <div class="field-grid"><label><span data-copy="formName">Your name</span><input name="name" autocomplete="name" required maxlength="100"></label><label><span data-copy="formPhone">Phone number</span><input name="phone" type="tel" autocomplete="tel" required maxlength="30" inputmode="tel"></label></div>
-      <label><span data-copy="formProject">Type of work</span><input name="project" required maxlength="120"></label>
-      <label><span data-copy="formMessage">Site details</span><textarea name="message" rows="4" required maxlength="1000"></textarea></label>
-      <button class="button primary" type="submit" data-copy="formSend">Open WhatsApp draft <span aria-hidden="true">↗</span></button>
-      <p id="enquiry-status" class="form-status" role="status"></p>
-      <noscript><a href="https://wa.me/919410228881">Message PS Construction on WhatsApp</a></noscript>
-    </form>
+    <div class="enquiry">
+      <p id="enquiry-fallback"><a class="button primary" href="https://wa.me/919410228881" data-copy="formFallback">Message PS Construction on WhatsApp</a></p>
+      <form id="enquiry" hidden>
+        <h3 data-copy="formTitle">Project enquiry</h3>
+        <p data-copy="formIntro">This opens a draft in WhatsApp. Nothing is sent until you send it there.</p>
+        <div class="field-grid"><label><span data-copy="formName">Your name</span><input name="name" autocomplete="name" required maxlength="100"></label><label><span data-copy="formPhone">Phone number</span><input name="phone" type="tel" autocomplete="tel" required maxlength="30" inputmode="tel"></label></div>
+        <label><span data-copy="formProject">Type of work</span><input name="project" required maxlength="120"></label>
+        <label><span data-copy="formMessage">Site details</span><textarea name="message" rows="4" required maxlength="1000"></textarea></label>
+        <button class="button primary" type="submit" data-copy="formSend">Open WhatsApp draft <span aria-hidden="true">↗</span></button>
+        <p id="enquiry-status" class="form-status" role="status"></p>
+      </form>
+    </div>
   </section>
 </main>
 <footer><div class="shell"><a class="brand" href="#hero"><img src="icon-192.png" alt="" width="38" height="38"><span><strong>PS Construction</strong><small>GURUGRAM · HARYANA</small></span></a><div><button id="install" class="plain" type="button" data-copy="install" hidden>Install app</button><a href="https://www.facebook.com/share/1Cg99BvL5H/" target="_blank" rel="noopener noreferrer">Facebook</a><a href="https://www.instagram.com/pradeepsharma2819?igsh=aGY4cW10aXFuOG84" target="_blank" rel="noopener noreferrer">Instagram</a><a href="https://wa.me/919410228881" target="_blank" rel="noopener noreferrer">WhatsApp</a></div></div></footer>

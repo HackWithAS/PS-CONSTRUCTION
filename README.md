@@ -9,7 +9,7 @@ A responsive website and worker-management portal for my family's construction b
 - Responsive public pages for civil construction and labour contracting.
 - English/Hindi homepage toggle and light/dark theme preferences.
 - Document preview pages and downloadable payment schedules and blank agreement format.
-- A JavaScript enquiry form that opens a WhatsApp draft for the visitor to review and send.
+- A JavaScript enquiry form that opens a WhatsApp draft for the visitor to review and send. If JavaScript is unavailable, a plain WhatsApp link is shown instead, so the visitor's details are not submitted to the website through a native form request.
 - Separate existing admin and worker dashboards with Firebase-backed attendance, overtime and payment workflows.
 - Local-business structured data, canonical service pages, sitemap and robots.txt for search discovery.
 
@@ -24,6 +24,7 @@ A responsive website and worker-management portal for my family's construction b
 | `admin-dashboard.html`, `labour-dashboard.html`, `ps-portal.css` | Existing worker-management interfaces |
 | `robots.txt`, `sitemap.xml`, `manifest.json` | Public discovery and install metadata |
 | `tests/test_public_site.py` | Offline public-site smoke checks |
+| `tests/test_enquiry.js` | Public enquiry initialization, validation and privacy regression checks |
 
 The website uses HTML, CSS and vanilla JavaScript, alongside the existing Firebase web SDK integration in the employee portals. It has no frontend build step.
 
@@ -48,6 +49,14 @@ python -m unittest discover -s tests -p 'test_*.py' -v
 ```
 
 The standard-library checks validate local assets, internal links and fragments, document file headers and download controls, public page metadata, structured-data JSON, sitemap/canonical consistency, and manifest assets. They do not contact WhatsApp, Firebase, Google or other services, open the portals, validate document terms, or test live credentials.
+
+With Node.js 18 or newer, run the separate enquiry regression suite:
+
+```sh
+node --test tests/test_enquiry.js
+```
+
+The suite runs the actual public script with a synthetic DOM and intercepts navigation. It verifies safe no-script and failed-initialization behavior, field validation, WhatsApp draft URL encoding and Hindi feedback. It does not launch WhatsApp or a browser.
 
 For a manual UI review, preview at phone and desktop widths, switch the theme and language, and inspect the document links. Use synthetic enquiry details only; do not send test messages to the business.
 
