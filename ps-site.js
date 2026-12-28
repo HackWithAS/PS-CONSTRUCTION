@@ -55,7 +55,11 @@
   e.preventDefault();
   const data=new FormData(form);
   const fields=['name','phone','project','message'].map(k=>String(data.get(k)||'').trim());
-  if(fields.some(v=>!v)||!/^\+?[\d\s().-]{7,30}$/.test(fields[1])||fields[1].replace(/\D/g,'').length<7){
+  // Hindi keyboards can enter Devanagari digits. Normalize the callback
+  // number only; leave the person's name and project details unchanged.
+  fields[1]=fields[1].replace(/[०-९]/g,d=>String(d.charCodeAt(0)-0x0966));
+  const digits=fields[1].replace(/\D/g,'');
+  if(fields.some(v=>!v)||!/^\+?[\d ().\u00a0\u202f-]{7,30}$/.test(fields[1])||digits.length<7||digits.length>15){
    status.textContent=root.lang==='hi'?'सभी जानकारी और सही फ़ोन नंबर भरें।':'Enter all details and a valid phone number.';return;
   }
   const [name,phone,project,message]=fields;

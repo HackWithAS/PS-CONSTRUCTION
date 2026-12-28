@@ -105,3 +105,27 @@ test('Hindi preferences translate the fallback and validation feedback',()=>{
  assert.match(m.status.textContent,/फ़ोन/);
  assert.deepEqual(m.target,[]);
 });
+
+test('accepts Hindi phone digits and produces a readable ASCII phone in the draft',()=>{
+ const m=mount({language:'hi'});m.values.phone='+९१ १२३४५६७८९०';
+ m.submit();assert.equal(m.target.length,1);
+ assert.match(new URL(m.target[0]).searchParams.get('text'),/Phone: \+91 1234567890\n/);
+});
+test('mixed digits and formatted phone are normalized without changing other fields',()=>{
+ const m=mount();m.values.phone='(१२३) 456-७८९०';m.values.name='उदाहरण';
+ m.submit();assert.equal(m.target.length,1);
+ const draft=new URL(m.target[0]).searchParams.get('text');
+ assert.match(draft,/Name: उदाहरण\nPhone: \(123\) 456-7890\n/);
+});
+test('too-short Hindi digits and overlong phone numbers never navigate',()=>{
+ for(const phone of ['१२३४५६','1234567890123456','+९१२३४५६७८९०१२३४५६','+1\n234567890']){
+  const m=mount();m.values.phone=phone;m.submit();assert.deepEqual(m.target,[],'Unexpected draft for invalid phone: '+JSON.stringify(phone));
+ }
+});
+test('supports the 7 and 15 digit boundaries and pasted spacing',()=>{
+ for(const [phone,expected] of [['१२३४५६७','1234567'],['+123 456 789 012 345','+123 456 789 012 345'],['+९१\u00a0१२३४५६७८९०','+91\u00a01234567890']]){
+  const m=mount();m.values.phone=phone;m.submit();assert.equal(m.target.length,1);
+  const draft=new URL(m.target[0]).searchParams.get('text');
+  assert.ok(draft.includes('Phone: '+expected+'\n'));
+ }
+});
