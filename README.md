@@ -2,7 +2,7 @@
 
 A responsive website and worker-management portal for my family's construction business in Gurugram, Haryana. The public site explains civil and labour contracting services, shows site photos, makes company documents accessible, and lets prospective customers prepare a project enquiry.
 
-**Live public website:** [psconstructiongurugram.vercel.app](https://psconstructiongurugram.vercel.app/)
+**Live public website:** [psconstructiongurugram.vercel.app](https://psconstructiongurugram.vercel.app/). This README describes the source in this review branch; branch changes may not yet appear on the live deployment.
 
 ## What the project includes
 
@@ -25,6 +25,7 @@ A responsive website and worker-management portal for my family's construction b
 | `robots.txt`, `sitemap.xml`, `manifest.json` | Public discovery and install metadata |
 | `tests/test_public_site.py` | Offline public-site smoke checks |
 | `tests/test_enquiry.js` | Public enquiry initialization, validation and privacy regression checks |
+| `tests/test_search_indexability.py` | Public sitemap/robots checks and dashboard head-only noindex checks |
 
 The website uses HTML, CSS and vanilla JavaScript, alongside the existing Firebase web SDK integration in the employee portals. It has no frontend build step.
 
@@ -35,7 +36,7 @@ With Git and Python 3.10 or newer installed:
 ```sh
 git clone https://github.com/HackWithAS/PS-CONSTRUCTION.git
 cd PS-CONSTRUCTION
-python -m http.server 8000
+python -m http.server 8000 --bind 127.0.0.1
 ```
 
 Open <http://localhost:8000/>. The public service and document pages work without a Firebase login.
@@ -48,7 +49,7 @@ Open <http://localhost:8000/>. The public service and document pages work withou
 python -m unittest discover -s tests -p 'test_*.py' -v
 ```
 
-The standard-library checks validate local assets, internal links and fragments, document file headers and download controls, public page metadata, structured-data JSON, sitemap/canonical consistency, and manifest assets. They do not contact WhatsApp, Firebase, Google or other services, open the portals, validate document terms, or test live credentials.
+The standard-library checks validate local assets, internal links and fragments, document file headers and download controls, public page metadata, structured-data JSON, sitemap/canonical consistency, and manifest assets. They also check that intended public pages remain crawlable in source and that both dashboard heads request `noindex`. The sitemap should contain only the three search-oriented public pages. These tests do not contact WhatsApp, Firebase, Google or other services, open the portals, validate document terms, or test live credentials. `noindex` is a crawler instruction, not an authorization mechanism or a guarantee that a page is absent from search results.
 
 With Node.js 18 or newer, run the separate enquiry regression suite:
 
@@ -56,7 +57,7 @@ With Node.js 18 or newer, run the separate enquiry regression suite:
 node --test tests/test_enquiry.js
 ```
 
-The suite runs the actual public script with a synthetic DOM and intercepts navigation. It verifies safe no-script and failed-initialization behavior, field validation, WhatsApp draft URL encoding and Hindi feedback. It does not launch WhatsApp or a browser.
+The suite runs the actual public script with a synthetic DOM and intercepts navigation. It verifies safe no-script and failed-initialization behavior, field validation, WhatsApp draft URL encoding, Hindi feedback, and normalization of Hindi/mixed phone digits. The synthetic checks do not open a live portal or send an enquiry. It does not launch WhatsApp or a browser.
 
 For a manual UI review, preview at phone and desktop widths, switch the theme and language, and inspect the document links. Use synthetic enquiry details only; do not send test messages to the business.
 
