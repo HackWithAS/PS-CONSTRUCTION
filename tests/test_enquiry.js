@@ -37,7 +37,7 @@ function mount({language='en',failBeforeBinding=false}={}){
  const target=[];
  const storage=new Map([['ps-language',language]]);
  const context={
-  document:{documentElement:root,querySelector:s=>elements.get(s),querySelectorAll:()=>[fallbackText],addEventListener(){}},
+  document:{documentElement:root,querySelector:s=>elements.get(s),querySelectorAll:s=>s==='[data-copy]'?[fallbackText]:[],addEventListener(){}},
   localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},
   matchMedia(){if(failBeforeBinding)throw new Error('startup failed');return {matches:false};},
   FormData:class {get(k){return values[k];}},

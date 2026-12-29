@@ -4,6 +4,13 @@
  const read=k=>{try{return localStorage.getItem(k)}catch{return null}};
  const write=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
  const hindi={
+ skipContent:'मुख्य सामग्री पर जाएँ',brandLabel:'पीएस कंस्ट्रक्शन का मुख्य पृष्ठ',navigationLabel:'मुख्य नेविगेशन',
+ themeLabel:'रंग थीम बदलें',companyLabel:'कंपनी का परिचय',processLabel:'प्रोजेक्ट कैसे शुरू करें',
+ adminDashboard:'प्रशासक डैशबोर्ड',workerDashboard:'कामगार डैशबोर्ड',email:'ईमेल',
+ civilLink:'गुरुग्राम में सिविल निर्माण सेवाएँ ↗',labourLink:'गुरुग्राम में निर्माण कामगार सेवाएँ ↗',
+ heroPhotoAlt:'सड़क से दिखती बनी हुई बहुमंज़िला इमारत',workPhoto1Alt:'निर्माणाधीन बहुमंज़िला इमारत',workPhoto2Alt:'सड़क के किनारे बनी इमारतों का बाहरी दृश्य',
+ agreementDownload:'एग्रीमेंट PDF डाउनलोड करें ↓',mainScheduleDownload:'मुख्य भुगतान अनुसूची PDF डाउनलोड करें ↓',
+ siteSchedulesDownload:'साइट भुगतान अनुसूचियाँ PDF डाउनलोड करें ↓',viewMainSchedule:'मुख्य भुगतान अनुसूची देखें ↗',viewSiteSchedules:'साइट भुगतान अनुसूचियाँ देखें ↗',
  navServices:'सेवाएँ',navProjects:'साइट की तस्वीरें',navDocuments:'दस्तावेज़',navContact:'संपर्क',navPortal:'टीम लॉगिन',
  heroEyebrow:'सिविल वर्क · लेबर कॉन्ट्रैक्टिंग',heroTitle:'पीएस कंस्ट्रक्शन, गुरुग्राम',
  heroCopy:'PS Construction गुरुग्राम में सिविल निर्माण, कुशल कामगारों की टीम और रोज़ाना साइट के काम का समन्वय करता है।',
@@ -28,6 +35,10 @@
  install:'ऐप इंस्टॉल करें'
  };
  const entries=Array.from(document.querySelectorAll('[data-copy]'),node=>[node,node.innerHTML]);
+ const attributeEntries=[
+  ...Array.from(document.querySelectorAll('[data-copy-label]'),node=>[node,'aria-label',node.dataset.copyLabel,node.getAttribute('aria-label')]),
+  ...Array.from(document.querySelectorAll('[data-copy-alt]'),node=>[node,'alt',node.dataset.copyAlt,node.getAttribute('alt')]),
+ ];
  const lang=$('#language'), theme=$('#theme');
  function setLang(code){
   root.lang=code;write('ps-language',code);
@@ -36,8 +47,11 @@
    if(code==='hi'&&translation)node.textContent=translation;
    else if(node.innerHTML!==original)node.innerHTML=original;
   }
+  for(const [node,attribute,key,original] of attributeEntries){
+   node.setAttribute(attribute,code==='hi'&&hindi[key]?hindi[key]:original);
+  }
   lang.textContent=code==='hi'?'English':'हिन्दी';
-  lang.setAttribute('aria-label',code==='hi'?'Read in English':'Read in Hindi');
+  lang.setAttribute('aria-label',code==='hi'?'अंग्रेज़ी में पढ़ें':'Read in Hindi');
  }
  function setTheme(dark){
   root.dataset.theme=dark?'dark':'light';theme.setAttribute('aria-pressed',String(dark));
