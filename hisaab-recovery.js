@@ -17,14 +17,17 @@
   }
   return {
    read,
-   async prepare(type,id,payload){
+   async prepare(type,id,payload,current=()=>true){
+    if(!current())throw Error('operation-stale');
     if(!Object.hasOwn(collections,type)||!/^[a-zA-Z0-9_-]{1,150}$/.test(id))throw Error('invalid-operation');
     const existing=read();
     if(existing){
      if(type!==existing.type||await fingerprint(crypto,existing.salt,type,payload)!==existing.fingerprint)throw Error('pending-other-operation');
+     if(!current())throw Error('operation-stale');
      return existing.id;
     }
     const salt=crypto.randomUUID(),hash=await fingerprint(crypto,salt,type,payload);
+    if(!current())throw Error('operation-stale');
     storage.setItem(key,JSON.stringify({version:1,uid,type,id,salt,fingerprint:hash}));
     const checked=read();if(!checked||checked.id!==id||checked.fingerprint!==hash)throw Error('local-recovery-unavailable');return id;
    },
