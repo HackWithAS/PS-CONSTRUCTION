@@ -53,14 +53,28 @@
   lang.textContent=code==='hi'?'English':'हिन्दी';
   lang.setAttribute('aria-label',code==='hi'?'अंग्रेज़ी में पढ़ें':'Read in Hindi');
  }
+ const systemTheme=typeof matchMedia==='function'?matchMedia('(prefers-color-scheme: dark)'):null;
+ const savedTheme=read('theme');
+ let explicitTheme=savedTheme==='light'||savedTheme==='dark'?savedTheme:null;
  function setTheme(dark){
   root.dataset.theme=dark?'dark':'light';theme.setAttribute('aria-pressed',String(dark));
-  write('theme',root.dataset.theme);
+ }
+ function useSystemTheme(event){
+  if(!explicitTheme)setTheme(Boolean(event.matches));
  }
  setLang(read('ps-language')==='hi'?'hi':'en');
- setTheme(read('theme')==='dark'||(!read('theme')&&matchMedia('(prefers-color-scheme: dark)').matches));
+ setTheme(explicitTheme?explicitTheme==='dark':Boolean(systemTheme?.matches));
+ // A system-derived preference is not a choice made by the visitor. Follow
+ // changes while the system controls the theme, and only save deliberate
+ // clicks. Retain an in-session override even if browser storage is blocked.
+ if(typeof systemTheme?.addEventListener==='function')systemTheme.addEventListener('change',useSystemTheme);
+ else if(typeof systemTheme?.addListener==='function')systemTheme.addListener(useSystemTheme);
  lang.addEventListener('click',()=>setLang(root.lang==='hi'?'en':'hi'));
- theme.addEventListener('click',()=>setTheme(root.dataset.theme!=='dark'));
+ theme.addEventListener('click',()=>{
+  explicitTheme=root.dataset.theme==='dark'?'light':'dark';
+  setTheme(explicitTheme==='dark');
+  write('theme',explicitTheme);
+ });
  const portal=$('.portal');
  document.addEventListener('click',e=>{if(portal.open&&!portal.contains(e.target))portal.open=false});
  portal.addEventListener('keydown',e=>{if(e.key==='Escape'&&portal.open){portal.open=false;portal.querySelector('summary').focus()}});
