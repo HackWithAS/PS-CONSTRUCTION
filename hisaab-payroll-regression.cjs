@@ -1,0 +1,60 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const w=require('./hisaab-work.js');
+const r=require('./hisaab-report.js');
+const base={workerId:'labour1',date:'2026-12-29',status:'full',dailyRatePaise:150000,overtimeMinutes:0,overtimeRatePaise:0};
+const worker={id:'labour1',name:'Synthetic Worker',site:'main',dailyRatePaise:150000};
+const period={from:'2026-12-01',to:'2026-12-31',entries:[],reversals:[],workDays:[base],workers:[worker]};
+test('valid full, half, absent and overtime payroll',()=>{
+ assert.equal(w.dayPay(base),150000);
+ assert.equal(w.dayPay({...base,status:'half',dailyRatePaise:150001}),75001);
+ assert.equal(w.dayPay({...base,status:'absent'}),0);
+ assert.equal(w.dayPay({...base,overtimeMinutes:90,overtimeRatePaise:15000}),172500);
+ assert.equal(w.dayPay({...base,overtimeMinutes:960,overtimeRatePaise:100000000,dailyRatePaise:100000000}),1700000000);
+ const report=r.report({...period,workDays:Array.from({length:20},(_,i)=>({...base,date:'2026-12-'+String(i+1).padStart(2,'0')}))});
+ assert.equal(report.earnedPaise,3000000);
+});
+test('refuse corrupted stored pay records instead of paying the wrong amount',()=>{
+ for(const invalid of [{status:'typo'},{dailyRatePaise:0},{dailyRatePaise:-1},{dailyRatePaise:100000001},{overtimeMinutes:-1},{overtimeMinutes:961,overtimeRatePaise:100},{overtimeMinutes:2,overtimeRatePaise:0},{overtimeMinutes:0,overtimeRatePaise:100},{status:'absent',overtimeMinutes:60,overtimeRatePaise:100},{overtimeMinutes:9,overtimeRatePaise:-100},{overtimeMinutes:9,overtimeRatePaise:100000001}]) {
+  assert.throws(()=>w.dayPay({...base,...invalid}),/rate/,JSON.stringify(invalid));
+  assert.throws(()=>r.report({...period,workDays:[{...base,...invalid}]}),/rate/,JSON.stringify(invalid));
+ }
+});
+test('attendance IDs and minutes never coerce missing values or arrays',()=>{
+ let raw={workerId:'labour1',date:'2026-12-29',status:'full',overtimeMinutes:'0'};
+ for(const workerId of [undefined,null,1,['labour1'],{}])assert.throws(()=>w.checkedDay({...raw,workerId}),/day/);
+ for(const overtimeMinutes of [[0],null,false,undefined,'','1.5','-1','961'])assert.throws(()=>w.checkedDay({...raw,overtimeMinutes}),/minutes/);
+ assert.equal(w.checkedDay({...raw,overtimeMinutes:0}).overtimeMinutes,0);
+ assert.equal(w.checkedDay({...raw,overtimeMinutes:'960',overtimeRate:'500'}).overtimeMinutes,960);
+});
+test('worker directory rejects nontext names and site IDs',()=>{
+ for(const invalid of [{name:123},{name:['Labour']},{site:123},{site:['main']}])assert.throws(()=>w.workerFields({name:'Labour',site:'main',dailyRate:'1500',...invalid}),/worker/);
+ assert.equal(w.workerFields({name:' Labour ',site:'main',dailyRate:'1500'}).dailyRatePaise,150000);
+});
+test('scoped historical entries preserve wages/advance and exact cash movement',()=>{
+ const e={date:'2026-12-29',site:'main',workerId:'labour1',amountPaise:10000};
+ const entries=[{...e,id:'w',kind:'wages'},{...e,id:'a',kind:'advance',amountPaise:5000},{...e,id:'r',kind:'receipt',workerId:'',amountPaise:50000},{...e,id:'v',kind:'other',amountPaise:100}];
+ const full=r.report({...period,entries,reversals:[{entryId:'v'}]});
+ assert.equal(full.recordedCashMovementPaise,35000);assert.equal(full.earnedPaise,150000);
+ const scoped=r.report({...period,entries,reversals:[{entryId:'v'}],workerId:'labour1'});
+ assert.equal(scoped.receiptPaise,0);assert.equal(scoped.wagesPaise,10000);assert.equal(scoped.advancePaise,5000);
+});
+test('negative ledger amount and unsafe combined cash total fail closed',()=>{
+ let raw={date:'2026-12-29',site:'main',workerId:'labour1'};
+ assert.throws(()=>r.report({...period,entries:[{...raw,id:'x',kind:'wages',amountPaise:-10}]}),/total-overflow/);
+ assert.throws(()=>r.report({...period,entries:[{...raw,id:'x',kind:'wages',amountPaise:Number.MAX_SAFE_INTEGER},{...raw,id:'y',kind:'advance',amountPaise:2}]}),/total-overflow/);
+});
+test('invalid attendance visibly warns without hiding the other worker records',()=>{
+ const vm=require('node:vm');const fs=require('node:fs');
+ const source=fs.readFileSync(require.resolve('./hisaab-app.js'),'utf8');
+ const part=source.slice(source.indexOf('function renderWork(){'),source.indexOf('function openWorkerEdit'));
+ const element=(text='')=>({text,children:[],append(...v){this.children.push(...v)},replaceChildren(...v){this.children=v}});
+ const nodes={};
+ const flatten=n=>[n.text,...n.children.flatMap(flatten)].join(' ');
+ const context={PSHisaabWork:w,workDays:[{...base,status:'bad'},{...base,date:'2026-12-28'}],workers:[worker],workerChanges:[],member:{role:'worker'},$:id=>nodes[id]??=element(),make:(tag,content)=>element(content),tr:s=>s.split('|')[0],T:{full:'Full day',half:'Half day',absent:'Absent',noentry:'No entries.'},fmt:n=>String(n),siteLabel:s=>s};
+ vm.runInNewContext(part+'\nrenderWork();',context);
+ const displayed=flatten(nodes.myWorkDays);
+ assert.match(displayed,/Invalid attendance/);
+ assert.match(displayed,/Invalid pay record/);
+ assert.match(displayed,/Recorded daily earnings: 150000/);
+});

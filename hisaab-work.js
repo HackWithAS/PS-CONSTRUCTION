@@ -3,21 +3,27 @@
 'use strict';
 const ledger=typeof module==='object'&&module.exports?require('./hisaab-ledger.js'):root.PSHisaabLedger;
 function dayPay(d){
- if(!Number.isSafeInteger(d.dailyRatePaise)||!Number.isSafeInteger(d.overtimeRatePaise)||!Number.isSafeInteger(d.overtimeMinutes))throw Error('rate');
+ if(!d||!['full','half','absent'].includes(d.status)||
+    !Number.isSafeInteger(d.dailyRatePaise)||d.dailyRatePaise<=0||d.dailyRatePaise>100000000||
+    !Number.isSafeInteger(d.overtimeRatePaise)||d.overtimeRatePaise<0||d.overtimeRatePaise>100000000||
+    !Number.isSafeInteger(d.overtimeMinutes)||d.overtimeMinutes<0||d.overtimeMinutes>960||
+    (d.status==='absent'&&d.overtimeMinutes!==0)||
+    (d.overtimeMinutes===0?d.overtimeRatePaise!==0:d.overtimeRatePaise===0))throw Error('rate');
  const base=d.status==='full'?d.dailyRatePaise:d.status==='half'?Math.round(d.dailyRatePaise/2):0;
  return base+Math.round(d.overtimeRatePaise*d.overtimeMinutes/60);
 }
 function checkedDay(input){
  const {status,date,workerId}=input,mins=Number(input.overtimeMinutes);
- if(!/^[a-zA-Z0-9_-]{1,100}$/.test(workerId)||!['full','half','absent'].includes(status)||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date)throw Error('day');
- if(!/^\d{1,3}$/.test(String(input.overtimeMinutes))&&String(input.overtimeMinutes)!=='960')throw Error('minutes');
+ if(typeof workerId!=='string'||typeof date!=='string'||!/^[a-zA-Z0-9_-]{1,100}$/.test(workerId)||!['full','half','absent'].includes(status)||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date)throw Error('day');
+ if(!['string','number'].includes(typeof input.overtimeMinutes)||!/^\d{1,3}$/.test(String(input.overtimeMinutes)))throw Error('minutes');
  if(!Number.isInteger(mins)||mins<0||mins>960||status==='absent'&&mins!==0)throw Error('minutes');
  const overtimeRatePaise=mins?ledger.paise(input.overtimeRate):0;
  if(overtimeRatePaise>100000000)throw Error('rate');
  return {workerId,date,status,overtimeMinutes:mins,overtimeRatePaise};
 }
 function workerFields(raw){
- let name=String(raw.name||'').trim(),site=String(raw.site||''),dailyRatePaise=ledger.paise(raw.dailyRate);
+ if(typeof raw.name!=='string'||typeof raw.site!=='string')throw Error('worker');
+ let name=raw.name.trim(),site=raw.site,dailyRatePaise=ledger.paise(raw.dailyRate);
  if(!name||name.length>120||!/^[a-zA-Z0-9_-]{1,100}$/.test(site)||dailyRatePaise>100000000)throw Error('worker');
  return {name,site,dailyRatePaise,active:true};
 }

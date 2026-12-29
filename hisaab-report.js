@@ -3,7 +3,7 @@
 'use strict';
 const work=typeof module==='object'&&module.exports?require('./hisaab-work.js'):root.PSHisaabWork;
 function date(s){return typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s}
-function sum(list,fn){return list.reduce((a,x)=>{const v=fn(x);if(!Number.isSafeInteger(v)||!Number.isSafeInteger(a+v))throw Error('total-overflow');return a+v},0)}
+function sum(list,fn){return list.reduce((a,x)=>{const v=fn(x);if(!Number.isSafeInteger(v)||v<0||!Number.isSafeInteger(a+v))throw Error('total-overflow');return a+v},0)}
 function report({entries,reversals,workDays,workers,from,to,site='',workerId=''}){
  if(!date(from)||!date(to)||from>to)throw Error('date-range');
  const voidIds=new Set(reversals.map(x=>x.entryId)),within=x=>x.date>=from&&x.date<=to;
@@ -15,7 +15,9 @@ function report({entries,reversals,workDays,workers,from,to,site='',workerId=''}
   const ds=days.filter(d=>d.workerId===w.id),es=active.filter(e=>e.workerId===w.id);
   return {workerId:w.id,name:w.name,daysFull:ds.filter(d=>d.status==='full').length,daysHalf:ds.filter(d=>d.status==='half').length,daysAbsent:ds.filter(d=>d.status==='absent').length,overtimeMinutes:sum(ds,d=>d.overtimeMinutes),earnedPaise:sum(ds,d=>work.dayPay(d)),wagesPaise:sum(es.filter(e=>e.kind==='wages'),e=>e.amountPaise),advancePaise:sum(es.filter(e=>e.kind==='advance'),e=>e.amountPaise)}
  });
- return {receiptPaise,materialPaise,wagesPaise,advancePaise,otherPaise,earnedPaise,recordedCashMovementPaise:receiptPaise-materialPaise-wagesPaise-advancePaise-otherPaise,rows};
+ const exactMovement=BigInt(receiptPaise)-BigInt(materialPaise)-BigInt(wagesPaise)-BigInt(advancePaise)-BigInt(otherPaise);
+ if(exactMovement>BigInt(Number.MAX_SAFE_INTEGER)||exactMovement<BigInt(Number.MIN_SAFE_INTEGER))throw Error('total-overflow');
+ return {receiptPaise,materialPaise,wagesPaise,advancePaise,otherPaise,earnedPaise,recordedCashMovementPaise:Number(exactMovement),rows};
 }
 function csvRows(rows){
  return rows.map(row=>row.map(v=>{if(typeof v==='number'){if(!Number.isSafeInteger(v))throw Error('csv-number');return String(v)}return '"'+String(v??'').replace(/^(\s*[=+\-@]|[\t\r\n])/,"'$1").replaceAll('"','""')+'"'}).join(',')).join('\r\n')
