@@ -7,6 +7,7 @@
   const bytes=new TextEncoder().encode(salt+'\n'+type+'\n'+JSON.stringify(normalize(payload)));
   return [...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(n=>n.toString(16).padStart(2,'0')).join('');
  }
+ const sameMarker=(a,b)=>!!a&&!!b&&['version','uid','type','id','salt','fingerprint'].every(key=>a[key]===b[key]);
  function create(storage,crypto,uid){
   const key='ps-hisaab-pending-v1:'+uid;
   function read(){
@@ -31,7 +32,8 @@
     storage.setItem(key,JSON.stringify({version:1,uid,type,id,salt,fingerprint:hash}));
     const checked=read();if(!checked||checked.id!==id||checked.fingerprint!==hash)throw Error('local-recovery-unavailable');return id;
    },
-   clear(id){const current=read();if(current&&current.id===id)storage.removeItem(key)},
+   matches(marker){const current=read();return sameMarker(current,marker)},
+   clear(id,expected){const current=read();if(!current||current.id!==id||(expected&&!sameMarker(current,expected)))return false;storage.removeItem(key);return true},
    collection(marker){return collections[marker.type]}
   }
  }

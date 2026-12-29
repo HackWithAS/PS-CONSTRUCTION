@@ -201,12 +201,23 @@ function showRecovery(){
  try{const marker=recovery?.read();$('recoveryNotice').hidden=!marker;if(marker)text('recoveryText',tr('A previous entry was not fully confirmed. Check the record or re-enter the exact same details; a different entry is blocked until reconciliation.|पिछली एंट्री की पुष्टि बाकी है। रिकॉर्ड जाँचें या वही जानकारी फिर भरें। दूसरी एंट्री अभी नहीं होगी।|Pichhli entry confirm nahi hui. Record check karein ya wahi details retry karein.')+' · '+marker.id)}catch{$('recoveryNotice').hidden=false;text('recoveryText',tr('Local recovery unavailable; avoid entering payments.|पुरानी एंट्री की जाँच नहीं हो पा रही। अभी भुगतान दर्ज न करें।|Recovery nahi ho rahi. Payment mat likhein.'))}
 }
 $('checkRecovery').onclick=async()=>{
- try{const marker=recovery?.read();if(!marker){showRecovery();return}
- const snap=await db.collection(recovery.collection(marker)).doc(marker.id).get({source:'server'});
+ if(!user||!recovery||busy)return;
+ const token=serial,sessionUser=user,who=user.uid,sessionRecovery=recovery,sessionDb=db;
+ const current=()=>serial===token&&user===sessionUser&&auth?.currentUser?.uid===who&&recovery===sessionRecovery&&!busy;
+ if(!current())return;
+ let marker,cleared=false;
+ try{marker=sessionRecovery.read();if(!marker){showRecovery();return}
+ const currentMarker=()=>current()&&sessionRecovery.matches(marker);
+ const snap=await sessionDb.collection(sessionRecovery.collection(marker)).doc(marker.id).get({source:'server'});
+ if(!currentMarker())return;
  if(!snap.exists){msg('Record not found yet. Retry the exact previous entry, not a different one.|अभी रिकॉर्ड नहीं मिला। वही पिछली एंट्री दोबारा भरें।|Record abhi nahi mila. Wahi previous entry retry karein.');return}
- const own=(snap.data().createdBy===user?.uid);
- if(confirm(tr(own?'Previous operation exists on server. Review the record, then clear the pending flag? |पिछली एंट्री सर्वर पर है। रिकॉर्ड जाँचकर लंबित निशान हटाएँ? |Previous operation server pe hai. Check karke pending hata dein?':'A record already occupies this ID. Review the ledger before clearing the pending flag.|इस ID पर रिकॉर्ड मौजूद है। लंबित निशान हटाने से पहले बही जाँचें।|Is ID par record hai; bahi check karein.'))){recovery.clear(marker.id);await load();showRecovery()}
- }catch{msg(T.error)}
+ const own=(snap.data().createdBy===who);
+ if(confirm(tr(own?'Previous operation exists on server. Review the record, then clear the pending flag? |पिछली एंट्री सर्वर पर है। रिकॉर्ड जाँचकर लंबित निशान हटाएँ? |Previous operation server pe hai. Check karke pending hata dein?':'A record already occupies this ID. Review the ledger before clearing the pending flag.|इस ID पर रिकॉर्ड मौजूद है। लंबित निशान हटाने से पहले बही जाँचें।|Is ID par record hai; bahi check karein.'))&&currentMarker()){
+  // An identical deterministic attendance ID may belong to a newer marker.
+  if(!sessionRecovery.clear(marker.id,marker))return;cleared=true;
+  await load();if(current())showRecovery();
+ }
+ }catch{if(current()){try{if(cleared||!marker||sessionRecovery.matches(marker))msg(T.error)}catch{msg(T.error)}}}
 };
 $('saveReview').onclick=async()=>{if(!pending||busy||!ledger||!user)return;
  // Bind the reviewed operation to this verified session before the async recovery digest.
