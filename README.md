@@ -25,6 +25,7 @@ A responsive website and worker-management portal for my family's construction b
 | `robots.txt`, `sitemap.xml`, `manifest.json` | Public discovery and install metadata |
 | `tests/test_public_site.py` | Offline public-site smoke checks |
 | `tests/test_enquiry.js` | Public enquiry initialization, validation and privacy regression checks |
+| `tests/enquiry_browser_smoke.py` | Optional Chromium check of invalid-field focus and bilingual feedback |
 | `tests/test_language_accessibility.js`, `tests/test_theme_preferences.js` | Localized link names and labels, theme preference lifecycle |
 | `tests/test_search_indexability.py` | Public sitemap/robots checks and dashboard head-only noindex checks |
 
@@ -59,6 +60,16 @@ node --test tests/*.js
 ```
 
 The suites run the actual public script with a synthetic DOM, intercept navigation, and check safe initialization, enquiry fields and Hindi phone digits, meaningful English/Hindi link and image labels, theme preference persistence, and live system theme changes before a manual override. They do not open a live portal, send an enquiry, or launch WhatsApp or a browser.
+
+For the optional offline browser smoke check, install Python Playwright and its Chromium browser in an isolated environment:
+
+```sh
+python -m pip install playwright
+python -m playwright install chromium
+python tests/enquiry_browser_smoke.py
+```
+
+Set `CHROME` to override the Chromium executable. This check uses invalid synthetic input only, blocks external requests, verifies first-invalid-field focus and language switching, and confirms that edited fields clear their previous error markers. It does not open WhatsApp.
 
 For a manual UI review, preview at phone and desktop widths, switch the theme and language, and inspect the document links. Use synthetic enquiry details only; do not send test messages to the business.
 

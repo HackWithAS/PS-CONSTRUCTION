@@ -40,6 +40,16 @@
   ...Array.from(document.querySelectorAll('[data-copy-alt]'),node=>[node,'alt',node.dataset.copyAlt,node.getAttribute('alt')]),
  ];
  const lang=$('#language'), theme=$('#theme');
+ const status=$('#enquiry-status');
+ const enquiryText={
+  invalid:{en:'Enter all details and a valid phone number.',hi:'सभी जानकारी और सही फ़ोन नंबर भरें।'},
+  opening:{en:'Opening the draft in WhatsApp…',hi:'WhatsApp में ड्राफ़्ट खुल रहा है।'},
+ };
+ let enquiryStatus=null;
+ function showEnquiryStatus(key){
+  enquiryStatus=key;
+  status.textContent=key?enquiryText[key][root.lang==='hi'?'hi':'en']:'';
+ }
  function setLang(code){
   root.lang=code;write('ps-language',code);
   for(const [node,original] of entries){
@@ -52,6 +62,7 @@
   }
   lang.textContent=code==='hi'?'English':'हिन्दी';
   lang.setAttribute('aria-label',code==='hi'?'अंग्रेज़ी में पढ़ें':'Read in Hindi');
+  showEnquiryStatus(enquiryStatus);
  }
  const systemTheme=typeof matchMedia==='function'?matchMedia('(prefers-color-scheme: dark)'):null;
  const savedTheme=read('theme');
@@ -78,22 +89,50 @@
  const portal=$('.portal');
  document.addEventListener('click',e=>{if(portal.open&&!portal.contains(e.target))portal.open=false});
  portal.addEventListener('keydown',e=>{if(e.key==='Escape'&&portal.open){portal.open=false;portal.querySelector('summary').focus()}});
- const form=$('#enquiry'), status=$('#enquiry-status'), fallback=$('#enquiry-fallback');
+ const form=$('#enquiry'), fallback=$('#enquiry-fallback');
+ const fieldNames=['name','phone','project','message'];
+ const invalidFields=new Set();
+ function markInvalid(name,invalid){
+  const control=form.elements?.namedItem(name);
+  if(invalid){
+   invalidFields.add(name);
+   control?.setAttribute('aria-invalid','true');
+   control?.setAttribute('aria-describedby','enquiry-status');
+  }else{
+   invalidFields.delete(name);
+   control?.removeAttribute('aria-invalid');
+   control?.removeAttribute('aria-describedby');
+  }
+ }
+ form.addEventListener('input',event=>{
+  const name=event.target.name;
+  if(!fieldNames.includes(name))return;
+  // Editing a field clears its prior validation marker; a subsequent submit
+  // checks every field again before preparing a draft.
+  markInvalid(name,false);
+  if(!invalidFields.size)showEnquiryStatus(null);
+ });
  form.addEventListener('submit',e=>{
   e.preventDefault();
   const data=new FormData(form);
-  const fields=['name','phone','project','message'].map(k=>String(data.get(k)||'').trim());
+  const fields=fieldNames.map(k=>String(data.get(k)||'').trim());
   // Hindi keyboards can enter Devanagari digits. Normalize the callback
   // number only; leave the person's name and project details unchanged.
   fields[1]=fields[1].replace(/[०-९]/g,d=>String(d.charCodeAt(0)-0x0966));
   const digits=fields[1].replace(/\D/g,'');
-  if(fields.some(v=>!v)||!/^\+?[\d ().\u00a0\u202f-]{7,30}$/.test(fields[1])||digits.length<7||digits.length>15){
-   status.textContent=root.lang==='hi'?'सभी जानकारी और सही फ़ोन नंबर भरें।':'Enter all details and a valid phone number.';return;
+  const validPhone=/^\+?[\d ().\u00a0\u202f-]{7,30}$/.test(fields[1])&&digits.length>=7&&digits.length<=15;
+  for(const [index,name] of fieldNames.entries()){
+   markInvalid(name,!fields[index]||(index===1&&!validPhone));
+  }
+  if(invalidFields.size){
+   showEnquiryStatus('invalid');
+   form.elements?.namedItem(fieldNames.find(name=>invalidFields.has(name)))?.focus();
+   return;
   }
   const [name,phone,project,message]=fields;
   const url=new URL('https://wa.me/919410228881');
   url.searchParams.set('text',['PS Construction enquiry','Name: '+name,'Phone: '+phone,'Work: '+project,'Site details: '+message].join('\n'));
-  status.textContent=root.lang==='hi'?'WhatsApp में ड्राफ़्ट खुल रहा है।':'Opening the draft in WhatsApp…';
+  showEnquiryStatus('opening');
   location.assign(url.href);
  });
  // Reveal the form only after the submit handler is ready. Without JavaScript,
