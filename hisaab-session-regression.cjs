@@ -91,3 +91,33 @@ test('session reset restores review controls for a new operation',()=>{
  assert.equal(ctx.serial,2);assert.equal(ctx.busy,false);
  assert.equal($('saveReview').disabled,false);assert.equal($('cancelReview').disabled,false);
 });
+test('overlapping recovery preparation preserves the first unresolved marker',async()=>{
+ const {create}=require('./hisaab-recovery.js');
+ const items=new Map(),store={getItem:k=>items.get(k),setItem:(k,v)=>items.set(k,v),removeItem:k=>items.delete(k)};
+ const first=deferred(),second=deferred();let count=0;
+ const crypto={randomUUID:()=> 'synthetic-salt',subtle:{digest:()=>++count===1?first.promise:second.promise}};
+ const one=create(store,crypto,'a'),two=create(store,crypto,'a');
+ const a=one.prepare('entry','first-op',{sample:1});
+ const b=two.prepare('entry','second-op',{sample:2});
+ first.resolve(new Uint8Array(32).fill(1).buffer);assert.equal(await a,'first-op');
+ const original=one.read();
+ second.resolve(new Uint8Array(32).fill(2).buffer);
+ await assert.rejects(b,/pending-other-operation/);
+ assert.deepEqual(one.read(),original);
+});
+test('retry does not return an identifier whose marker changed while hashing',async()=>{
+ const {create}=require('./hisaab-recovery.js');
+ const items=new Map(),store={getItem:k=>items.get(k),setItem:(k,v)=>items.set(k,v),removeItem:k=>items.delete(k)};
+ const gate=deferred();let count=0;
+ const crypto={randomUUID:()=> 'synthetic-salt',subtle:{digest:()=>++count===2?gate.promise:Promise.resolve(new Uint8Array(32).fill(count===1?1:3).buffer)}};
+ const one=create(store,crypto,'a'),two=create(store,crypto,'a');
+ assert.equal(await one.prepare('entry','first-op',{sample:1}),'first-op');
+ const marker=one.read();
+ const waiting=one.prepare('entry','retry-op',{sample:1});
+ assert.equal(two.clear('first-op',marker),true);
+ assert.equal(await two.prepare('entry','new-op',{sample:3}),'new-op');
+ const replacement=two.read();
+ gate.resolve(new Uint8Array(32).fill(1).buffer);
+ await assert.rejects(waiting,/pending-other-operation/);
+ assert.deepEqual(one.read(),replacement);
+});

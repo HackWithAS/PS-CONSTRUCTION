@@ -25,10 +25,15 @@
     if(existing){
      if(type!==existing.type||await fingerprint(crypto,existing.salt,type,payload)!==existing.fingerprint)throw Error('pending-other-operation');
      if(!current())throw Error('operation-stale');
+     // A different pending marker may have appeared while hashing.
+     if(!sameMarker(read(),existing))throw Error('pending-other-operation');
      return existing.id;
     }
     const salt=crypto.randomUUID(),hash=await fingerprint(crypto,salt,type,payload);
     if(!current())throw Error('operation-stale');
+    // Do not overwrite a marker that appeared during the async digest.
+    // This is not an atomic cross-tab transaction.
+    if(read())throw Error('pending-other-operation');
     storage.setItem(key,JSON.stringify({version:1,uid,type,id,salt,fingerprint:hash}));
     const checked=read();if(!checked||checked.id!==id||checked.fingerprint!==hash)throw Error('local-recovery-unavailable');return id;
    },
