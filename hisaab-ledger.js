@@ -16,7 +16,15 @@
     if (!amountValid(n)) throw new Error('amount');
     return n;
   }
-  function money(n) { return new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:2}).format(n/100); }
+  const wholeRupees=new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',minimumFractionDigits:0,maximumFractionDigits:0});
+  function money(n) {
+    // Do not divide the entire signed paise value into a floating-point
+    // rupee fraction. Near the safe-integer limit that loses individual paise.
+    // Invalid aggregates are visibly unavailable, never presented as money.
+    if(!Number.isSafeInteger(n))return '—';
+    const magnitude=Math.abs(n),minor=magnitude%100,whole=(magnitude-minor)/100;
+    return (n<0?'-':'')+wholeRupees.format(whole)+'.'+String(minor).padStart(2,'0');
+  }
   function formEntry(input) {
     const {kind,site,stageId='',workerId='',date,party,method,reference='',workDate=''}=input;
     if (!kinds.includes(kind)||!methods.includes(method)||!idValid(site)) throw new Error('entry');

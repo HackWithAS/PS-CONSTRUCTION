@@ -119,3 +119,14 @@ test('mounted period renderer clears old totals and detail rows when worker link
  assert.doesNotMatch(flatten(nodes.periodTotals),/150000/);
  assert.equal(nodes.periodWorkers.children.length,0);
 });
+test('CSV guards formula-looking text after Unicode normalization without changing numeric paise',()=>{
+ const risky=['=1+1',' +1','  -2','@SUM(1)','\u200B=1','\uFEFF+3','\u2060@SUM(1)','\u3000＝1','＋2','\tplain',' \nplain'];
+ for(const label of risky) {
+  const fields=[label,-123,0,123];
+  assert.equal(r.csvRows([fields]),'"\''+label+'",-123,0,123',JSON.stringify(label));
+  assert.equal(fields[0],label);
+ }
+ assert.equal(r.csvRows([['Synthetic Hindi नाम','normal "quote"',42]]),'"Synthetic Hindi नाम","normal ""quote""",42');
+ assert.throws(()=>r.csvRows([[Number.MAX_SAFE_INTEGER+1]]),/csv-number/);
+ assert.equal(r.csvRows([[Number.MAX_SAFE_INTEGER,-Number.MAX_SAFE_INTEGER]]),'9007199254740991,-9007199254740991');
+});

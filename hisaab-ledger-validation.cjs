@@ -46,3 +46,21 @@ test('reversal refuses wrong site and malformed original amounts',async()=>{
  assert.equal(await m.ledger.reverse('operation','Synthetic reason'),'saved');
  assert.equal(m.writes[0][2].receivedPaise,100);
 });
+test('display every signed safe-integer paise total exactly, including the boundary',()=>{
+ const {money}=require('./hisaab-ledger.js');
+ const expected=n=>{
+  const magnitude=BigInt(Math.abs(n));
+  return (n<0?'-':'')+String(magnitude/100n)+'.'+String(magnitude%100n).padStart(2,'0');
+ };
+ const values=[0,1,9,10,99,100,101,150000,123456789,-1,-99,-100,-150000];
+ for(let offset=0;offset<=200;offset++){values.push(Number.MAX_SAFE_INTEGER-offset,-(Number.MAX_SAFE_INTEGER-offset))}
+ for(const n of values) assert.equal(money(n).replace(/[₹,]/g,''),expected(n),String(n));
+ assert.equal(money(123456789),'₹12,34,567.89');
+ assert.equal(money(-1),'-₹0.01');
+});
+test('malformed or unsafe aggregates never look like valid rounded amounts',()=>{
+ const {money}=require('./hisaab-ledger.js');
+ for(const n of ['100',undefined,null,NaN,Infinity,0.5,Number.MAX_SAFE_INTEGER+1]){
+  assert.equal(money(n),'—');
+ }
+});

@@ -50,7 +50,15 @@ function report({entries,reversals,workDays,workers,from,to,site='',workerId=''}
  return {receiptPaise,materialPaise,wagesPaise,advancePaise,otherPaise,earnedPaise,recordedCashMovementPaise:Number(exactMovement),rows};
 }
 function csvRows(rows){
- return rows.map(row=>row.map(v=>{if(typeof v==='number'){if(!Number.isSafeInteger(v))throw Error('csv-number');return String(v)}return '"'+String(v??'').replace(/^(\s*[=+\-@]|[\t\r\n])/,"'$1").replaceAll('"','""')+'"'}).join(',')).join('\r\n')
+ // Quoting separates cells but does not stop a spreadsheet formula. Inspect
+ // a normalized copy for leading formula operators or control whitespace;
+ // keep original text in the protected quoted field and numeric paise exact.
+ return rows.map(row=>row.map(v=>{
+  if(typeof v==='number'){if(!Number.isSafeInteger(v))throw Error('csv-number');return String(v)}
+  const raw=String(v??''),inspected=raw.normalize('NFKC').replace(/^[\s\p{Cf}]*/u,'');
+  const safe=/^[=+\-@]/u.test(inspected)||/^[\s\p{Cf}]*[\t\r\n]/u.test(raw)?"'"+raw:raw;
+  return '"'+safe.replaceAll('"','""')+'"';
+ }).join(',')).join('\r\n')
 }
 function periodCsv(data,scope){
  const r=report(data),rows=[['PS Hisaab - NEW REGISTER ONLY'],['From',data.from,'To',data.to,'Site',scope.siteLabel,'Scope',scope.role],['Amounts are integer paise; not a verified bank balance or overall outstanding salary.']];
