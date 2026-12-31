@@ -58,3 +58,23 @@ test('invalid attendance visibly warns without hiding the other worker records',
  assert.match(displayed,/Invalid pay record/);
  assert.match(displayed,/Recorded daily earnings: 150000/);
 });
+test('report rejects unknown entry kinds and malformed period rows instead of omitting them',()=>{
+ const e={id:'x',date:'2026-12-29',site:'main',kind:'wages',workerId:'labour1',amountPaise:10000};
+ for(const row of [{...e,kind:'typo'},{...e,date:'2026-02-30'},{...e,date:undefined},{...e,date:'0000-01-01'}]){
+  assert.throws(()=>r.report({...period,entries:[row]}),/report-record/);
+ }
+ for(const date of ['2026-12-32',null,'0000-01-01']){
+  assert.throws(()=>r.report({...period,workDays:[{...base,date}]}),/report-record/);
+ }
+ assert.throws(()=>r.report({...period,from:'0000-01-01'}),/date-range/);
+ assert.equal(r.report({...period,entries:[{...e,site:'second',kind:'typo'}],site:'main'}).wagesPaise,0);
+});
+test('duplicate records cannot double count expenses or daily earnings',()=>{
+ const e={id:'x',date:'2026-12-29',site:'main',kind:'wages',workerId:'labour1',amountPaise:10000};
+ assert.throws(()=>r.report({...period,entries:[e,{...e,amountPaise:20000}]}),/duplicate-record/);
+ assert.throws(()=>r.report({...period,workDays:[base,{...base,status:'half'}]}),/duplicate-record/);
+ assert.throws(()=>r.periodCsv({...period,entries:[e,e]},{siteLabel:'Synthetic site',role:'admin'}),/duplicate-record/);
+ assert.throws(()=>r.report({...period,workers:[worker,{...worker,name:'Synthetic duplicate'}]}),/duplicate-record/);
+ const normal=r.report({...period,entries:[e,{...e,id:'y',amountPaise:20000}],workDays:[base,{...base,date:'2026-12-30'}]});
+ assert.equal(normal.wagesPaise,30000);assert.equal(normal.earnedPaise,300000);
+});

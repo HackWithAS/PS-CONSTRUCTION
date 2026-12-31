@@ -2,16 +2,26 @@
 (function(root){
 'use strict';
 const work=typeof module==='object'&&module.exports?require('./hisaab-work.js'):root.PSHisaabWork;
-function date(s){return typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s}
+function date(s){return typeof s==='string'&&/^(?!0000)\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s}
 function sum(list,fn){return list.reduce((a,x)=>{const v=fn(x);if(!Number.isSafeInteger(v)||v<0||!Number.isSafeInteger(a+v))throw Error('total-overflow');return a+v},0)}
 function report({entries,reversals,workDays,workers,from,to,site='',workerId=''}){
  if(!date(from)||!date(to)||from>to)throw Error('date-range');
- const voidIds=new Set(reversals.map(x=>x.entryId)),within=x=>x.date>=from&&x.date<=to;
- const active=entries.filter(e=>within(e)&&!voidIds.has(e.id)&&(!site||e.site===site)&&(!workerId||e.workerId===workerId));
- const days=workDays.filter(d=>within(d)&&(!workerId||d.workerId===workerId)&&(!site||d.site===site));
+ const voidIds=new Set(reversals.map(x=>x.entryId));
+ const scoped=x=>(!site||x.site===site)&&(!workerId||x.workerId===workerId);
+ const within=x=>{if(!date(x.date))throw Error('report-record');return x.date>=from&&x.date<=to};
+ const active=entries.filter(e=>scoped(e)&&!voidIds.has(e.id)&&within(e));
+ const days=workDays.filter(d=>scoped(d)&&within(d));
+ // A malformed kind would disappear from every subtotal; duplicate IDs or
+ // attendance days would count the same money/work twice.
+ const id=value=>{if(typeof value!=='string'||!value.trim())throw Error('report-record');return value};
+ const unique=(list,key)=>{const seen=new Set();for(const item of list){const k=key(item);if(seen.has(k))throw Error('duplicate-record');seen.add(k)}};
+ unique(active,e=>{if(!['receipt','material','wages','advance','other'].includes(e.kind))throw Error('report-record');return id(e.id)});
+ unique(days,d=>JSON.stringify([id(d.workerId),d.date]));
  const total=kind=>sum(active.filter(e=>e.kind===kind),e=>e.amountPaise);
  const receiptPaise=total('receipt'),materialPaise=total('material'),wagesPaise=total('wages'),advancePaise=total('advance'),otherPaise=total('other'),earnedPaise=sum(days,d=>work.dayPay(d));
- const rows=workers.filter(w=>(!site||w.site===site||days.some(d=>d.workerId===w.id)||active.some(e=>e.workerId===w.id))&&(!workerId||w.id===workerId)).map(w=>{
+ const scopedWorkers=workers.filter(w=>(!site||w.site===site||days.some(d=>d.workerId===w.id)||active.some(e=>e.workerId===w.id))&&(!workerId||w.id===workerId));
+ unique(scopedWorkers,w=>id(w.id));
+ const rows=scopedWorkers.map(w=>{
   const ds=days.filter(d=>d.workerId===w.id),es=active.filter(e=>e.workerId===w.id);
   return {workerId:w.id,name:w.name,daysFull:ds.filter(d=>d.status==='full').length,daysHalf:ds.filter(d=>d.status==='half').length,daysAbsent:ds.filter(d=>d.status==='absent').length,overtimeMinutes:sum(ds,d=>d.overtimeMinutes),earnedPaise:sum(ds,d=>work.dayPay(d)),wagesPaise:sum(es.filter(e=>e.kind==='wages'),e=>e.amountPaise),advancePaise:sum(es.filter(e=>e.kind==='advance'),e=>e.amountPaise)}
  });
