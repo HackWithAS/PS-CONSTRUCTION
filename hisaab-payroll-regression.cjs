@@ -78,3 +78,44 @@ test('duplicate records cannot double count expenses or daily earnings',()=>{
  const normal=r.report({...period,entries:[e,{...e,id:'y',amountPaise:20000}],workDays:[base,{...base,date:'2026-12-30'}]});
  assert.equal(normal.wagesPaise,30000);assert.equal(normal.earnedPaise,300000);
 });
+test('period totals never omit the corresponding worker detail row',()=>{
+ const e={id:'w',date:'2026-12-29',site:'main',kind:'wages',workerId:'labour1',amountPaise:10000};
+ for(const row of [{...e,workerId:''},{...e,workerId:undefined},{...e,workerId:'missing'}]){
+  assert.throws(()=>r.report({...period,entries:[row]}),/report-record/);
+  assert.throws(()=>r.periodCsv({...period,entries:[row]},{siteLabel:'Synthetic',role:'admin'}),/report-record/);
+ }
+ assert.throws(()=>r.report({...period,workDays:[{...base,workerId:'missing'}]}),/report-record/);
+ assert.throws(()=>r.report({...period,workers:[],entries:[e]}),/report-record/);
+ const result=r.report({...period,site:'main',workers:[{...worker,site:'second'}],workDays:[{...base,site:'main'}],entries:[e]});
+ assert.equal(result.rows.length,1);assert.equal(result.rows[0].workerId,'labour1');
+ assert.equal(result.rows[0].earnedPaise,result.earnedPaise);
+ assert.equal(result.rows[0].wagesPaise,result.wagesPaise);
+ assert.equal(r.report({...period,site:'main',entries:[{...e,site:'second',workerId:'missing'}]}).wagesPaise,0);
+});
+test('ambiguous or dangling reversal links cannot silently cancel money',()=>{
+ const e={id:'x',date:'2026-12-29',site:'main',kind:'wages',workerId:'labour1',amountPaise:10000};
+ assert.throws(()=>r.report({...period,entries:[e,e],reversals:[{entryId:'x'}]}),/duplicate-record/);
+ assert.throws(()=>r.report({...period,entries:[e],reversals:[{entryId:'x'},{entryId:'x'}]}),/duplicate-record/);
+ for(const reversal of [{entryId:'missing'},{entryId:''},{entryId:'x',id:'other'},{entryId:'x',workerId:'other'}]){
+  assert.throws(()=>r.report({...period,entries:[e],reversals:[reversal]}),/report-record/);
+ }
+ const result=r.report({...period,entries:[e],reversals:[{entryId:'x',id:'x',workerId:'labour1'}]});
+ assert.equal(result.wagesPaise,0);
+});
+test('mounted period renderer clears old totals and detail rows when worker links do not reconcile',()=>{
+ const vm=require('node:vm'),fs=require('node:fs');
+ const source=fs.readFileSync(require.resolve('./hisaab-app.js'),'utf8');
+ const part=source.slice(source.indexOf('function renderPeriod(){'),source.indexOf('function renderInvites(){'));
+ const element=(text='')=>({text,children:[],append(...items){this.children.push(...items)},replaceChildren(...items){this.children=items}});
+ const nodes={};let input=period;
+ const flatten=n=>[n.text,...n.children.flatMap(flatten)].join(' ');
+ const context={PSHisaabReport:r,member:{role:'admin'},periodInput:()=>input,$:id=>nodes[id]??=element(),make:(tag,content)=>element(content),tr:s=>s.split('|')[0],fmt:String};
+ vm.runInNewContext(part+'\nrenderPeriod();',context);
+ assert.match(flatten(nodes.periodTotals),/150000/);
+ assert.equal(nodes.periodWorkers.children.length,1);
+ input={...period,workers:[]};
+ vm.runInNewContext('renderPeriod();',context);
+ assert.match(flatten(nodes.periodTotals),/No total shown/);
+ assert.doesNotMatch(flatten(nodes.periodTotals),/150000/);
+ assert.equal(nodes.periodWorkers.children.length,0);
+});
