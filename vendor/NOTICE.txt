@@ -1,0 +1,2 @@
+Firebase JavaScript SDK 11.10.0, compat components app/auth/firestore from the official firebase npm package. Licensed under Apache-2.0; preserve copyright notices in each library and the license. 
+Reproducible source: tests/package-lock.json, exact pinned npm package firebase@11.10.0.

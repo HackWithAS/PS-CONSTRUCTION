@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; base-uri 'none'; form-action 'none'; frame-src 'none'"><title>PS Hisaab | Account verification</title><link rel="stylesheet" href="hisaab.css"></head><body>
+<header><a class="brand" href="index.html"><span class="logo">PS</span> Hisaab</a></header><main><section class="panel">
+<h1>ईमेल सत्यापन / Verify email</h1><p>PS Construction account setup only. No payment, attendance or worker records are available here. अपना PS Construction वाला ईमेल और पासवर्ड इस्तेमाल करें।</p>
+<form id="checkForm"><label>ईमेल / Email<input type="email" id="checkEmail" autocomplete="username" required></label><label>पासवर्ड / Password<input type="password" id="checkPassword" autocomplete="current-password" required></label><button class="primary" id="doCheck" type="submit" disabled>लॉग इन / Sign in and check</button><button id="resetPassword" type="button" disabled>पासवर्ड भूल गए? / Reset password</button></form>
+<div id="checkActions" hidden><p id="accountResult" aria-live="polite"></p><button id="sendCheck" type="button">सत्यापन ईमेल भेजें / Send verification email</button><button id="refreshCheck" type="button">लिंक खोल लिया / Check again</button><button id="signOutCheck" type="button">बाहर जाएँ / Sign out</button></div>
+<p id="checkStatus" class="status" role="status" aria-live="polite"></p>
+<p>Use the verification link in your inbox, not an OTP or password shared in chat. This page checks only authentication; admin access remains inactive until the coordinated release.</p>
+</section></main>
+<script src="vendor/firebase-app-compat.js"></script><script src="vendor/firebase-auth-compat.js"></script><script src="hisaab-config.js"></script><script src="hisaab-account-check.js"></script></body></html>

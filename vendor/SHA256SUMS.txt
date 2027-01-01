@@ -1,0 +1,3 @@
+16fc846e94d74deed335af1fa0edef0b744f62cbcf6b797449e77de7ef161054  ps-full/web/vendor/firebase-app-compat.js
+93880bbf2d89094d62df8ece3719516c2b7c748e95a47bcfc01aa9e98dba22d8  ps-full/web/vendor/firebase-auth-compat.js
+435c1f0992c3d7ece244e7b13f2ff518ec7a788bae56bb57048c56f1e3223c8c  ps-full/web/vendor/firebase-firestore-compat.js
