@@ -130,3 +130,34 @@ test('CSV guards formula-looking text after Unicode normalization without changi
  assert.throws(()=>r.csvRows([[Number.MAX_SAFE_INTEGER+1]]),/csv-number/);
  assert.equal(r.csvRows([[Number.MAX_SAFE_INTEGER,-Number.MAX_SAFE_INTEGER]]),'9007199254740991,-9007199254740991');
 });
+test('worker CSV fails closed without an explicit authenticated worker scope',()=>{
+ const first={id:'first',date:'2026-12-29',site:'main',kind:'wages',workerId:'labour1',amountPaise:2000};
+ const second={...first,id:'second',workerId:'labour2',amountPaise:4500};
+ const data={...period,entries:[first,second],workers:[worker,{...worker,id:'labour2',name:'Synthetic Other Worker'}],
+  workDays:[base,{...base,workerId:'labour2'}]};
+ for(const workerId of ['',undefined,null,[],['labour1'],123,'   ']){
+  assert.throws(()=>r.periodCsv({...data,workerId},{role:'worker',siteLabel:'Synthetic'}),/report-scope/);
+ }
+ assert.throws(()=>r.periodCsv(data,{role:'unknown',siteLabel:'Synthetic'}),/report-scope/);
+ const csv=r.periodCsv({...data,workerId:'labour1'},{role:'worker',siteLabel:'Synthetic'});
+ assert.match(csv,/Synthetic Worker/);assert.doesNotMatch(csv,/Synthetic Other Worker/);
+ assert.doesNotMatch(csv,/4500/);assert.doesNotMatch(csv,/ReceivedPaise/);
+ const admin=r.periodCsv(data,{role:'admin',siteLabel:'Synthetic'});
+ assert.match(admin,/Synthetic Other Worker/);
+ assert.match(admin,/ReceivedPaise/);
+});
+test('actual period input refuses malformed member before rendering or exporting all records',()=>{
+ const vm=require('node:vm'),fs=require('node:fs');
+ const source=fs.readFileSync(require.resolve('./hisaab-app.js'),'utf8');
+ const index=source.indexOf('function periodInput()');
+ const part=source.slice(index,source.indexOf('\n',index));
+ const context={member:{role:'worker'},entries:[],reversals:[],workDays:[],workers:[],
+  $:id=>({value:id==='reportFrom'?'2026-12-01':id==='reportTo'?'2026-12-31':'main'})};
+ vm.runInNewContext(part,context);
+ for(const member of [{role:'worker',workerId:''},{role:'worker',workerId:[]},{role:'worker',workerId:'  '},{role:'unknown'}]){
+  context.member=member;assert.throws(()=>context.periodInput(),/auth/);
+ }
+ context.member={role:'worker',workerId:'labour1'};
+ assert.equal(context.periodInput().workerId,'labour1');
+ context.member={role:'admin'};assert.equal(context.periodInput().site,'main');
+});

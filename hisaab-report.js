@@ -61,6 +61,9 @@ function csvRows(rows){
  }).join(',')).join('\r\n')
 }
 function periodCsv(data,scope){
+ // Never interpret a missing worker ID as the all-workers filter in a
+ // worker export. Unknown roles are not authorized report scopes either.
+ if(!scope||!['admin','worker'].includes(scope.role)||scope.role==='worker'&&(typeof data.workerId!=='string'||!/^[a-zA-Z0-9_-]{1,100}$/.test(data.workerId)))throw Error('report-scope');
  const r=report(data),rows=[['PS Hisaab - NEW REGISTER ONLY'],['From',data.from,'To',data.to,'Site',scope.siteLabel,'Scope',scope.role],['Amounts are integer paise; not a verified bank balance or overall outstanding salary.']];
  if(scope.role==='admin')rows.push(['ReceivedPaise','MaterialsPaise','OtherExpensesPaise','RecordedMovementPaise'],[r.receiptPaise,r.materialPaise,r.otherPaise,r.recordedCashMovementPaise]);
  rows.push(['EarnedPaise','WagesPaidPaise','AdvancesPaise'],[r.earnedPaise,r.wagesPaise,r.advancePaise],['Worker','FullDays','HalfDays','AbsentDays','OvertimeMinutes','EarnedPaise','WagesPaidPaise','AdvancesPaise'],...r.rows.map(w=>[w.name,w.daysFull,w.daysHalf,w.daysAbsent,w.overtimeMinutes,w.earnedPaise,w.wagesPaise,w.advancePaise]));
