@@ -232,12 +232,27 @@ $('saveReview').onclick=async()=>{if(!pending||busy||!ledger||!user)return;
  }catch(e){if(current()){if(['overpayment','stage','site-name','site-id','worker','duplicate-day','changed','reason','reconcile','missing','collision','already-reversed','amount','date','entry','account','minutes','rate','party','day','correction','worker-edit','no-change','work-date'].includes(e.message)){try{sessionRecovery.clear(id)}catch{}}showRecovery();text('dialogStatus',e.message==='pending-other-operation'?tr('Previous entry must be reconciled first.|पहले पिछली एंट्री जाँचें।|Pehle pichhli entry check karein.'):tr(T.error)+' '+tr('Retry this same entry without closing.|इसी एंट्री को बंद किए बिना फिर कोशिश करें।|Isi entry ko band kiye bina retry karein.'))}}finally{if(current()){busy=false;$('saveReview').disabled=$('cancelReview').disabled=false}}};
 function periodInput(){if(!member||!['admin','worker'].includes(member.role)||member.role==='worker'&&(typeof member.workerId!=='string'||!/^[a-zA-Z0-9_-]{1,100}$/.test(member.workerId)))throw Error('auth');return {entries,reversals,workDays,workers,from:$('reportFrom').value,to:$('reportTo').value,site:member.role==='admin'?$('reportSite').value:'',workerId:member.role==='worker'?member.workerId:''}}
 async function exportAccess(){
- const token=serial,who=user?.uid,m=member;if(!who||!m||busy)return false;
- try{const s=await db.collection('psHisaabMembers').doc(who).get({source:'server'});if(token!==serial||user?.uid!==who)return false;if(!s.exists||s.data().active!==true||s.data().role!==m.role||(m.role==='worker'&&s.data().workerId!==m.workerId))throw Error('membership');return true}catch{if(token===serial){clear();msg(T.noaccess);try{await auth.signOut()}catch{}}return false}
+ const token=serial,who=user?.uid,m=member,role=m?.role,workerId=m?.workerId;
+ const current=()=>!!who&&serial===token&&user?.uid===who&&auth?.currentUser?.uid===who&&member===m&&m?.role===role&&m?.workerId===workerId&&!busy;
+ if(!m||!current())return null;
+ try{
+  const snapshot=await db.collection('psHisaabMembers').doc(who).get({source:'server'});
+  if(!current())return null;
+  if(!snapshot.exists||snapshot.data().active!==true||snapshot.data().role!==role||(role==='worker'&&snapshot.data().workerId!==workerId))throw Error('membership');
+  return current;
+ }catch{if(current()){clear();msg(T.noaccess);try{await auth.signOut()}catch{}}return null}
 }
+function exportSnapshot(){return {entries,reversals,workers,workDays}}
+function sameExportSnapshot(s){return s.entries===entries&&s.reversals===reversals&&s.workers===workers&&s.workDays===workDays}
+function exportChanged(){msg('Report selection changed. Review and export again.|रिपोर्ट बदल गई। फिर जाँचकर सेव करें।|Report badal gayi. Dobara review karke save karein.')}
+
 function saveCsv(data,filename){if(window.HisaabNative){if(data.length>800000||new TextEncoder().encode(data).length>1000000){msg('Report too large for phone export. Select a shorter date range or use the website.|रिपोर्ट बड़ी है। कम तारीख़ें चुनें या वेबसाइट इस्तेमाल करें।|Report badi hai. Chhoti date range ya website use karein.');return}window.HisaabNative.exportCsv(data);return}const url=URL.createObjectURL(new Blob(['\uFEFF'+data],{type:'text/csv;charset=utf-8'}));const a=make('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 const confirmExport=()=>confirm(tr('Save private financial information? Choose a location you control, not a shared folder.|निजी हिसाब सेव करें? अपनी सुरक्षित जगह चुनें, साझा फ़ोल्डर नहीं।|Private hisaab save karein? Apni safe jagah chunein, shared folder nahi.'));
-$('exportPeriod').onclick=async()=>{if(!confirmExport()||!await exportAccess())return;try{const input=periodInput();saveCsv(PSHisaabReport.periodCsv(input,{role:member.role,siteLabel:input.site?siteLabel(input.site):'All accessible sites'}),'PS-Hisaab-period.csv')}catch{msg(T.error)}};
+$('exportPeriod').onclick=async()=>{try{
+ const input=periodInput();if(!confirmExport())return;const authorized=await exportAccess();if(!authorized||!authorized())return;
+ const now=periodInput();if(!sameExportSnapshot(input)||['from','to','site','workerId'].some(k=>input[k]!==now[k])){exportChanged();return}
+ saveCsv(PSHisaabReport.periodCsv(input,{role:member.role,siteLabel:input.site?siteLabel(input.site):'All accessible sites'}),'PS-Hisaab-period.csv')
+ }catch{msg(T.error)}};
 function recordRows(d){const r=reversals.find(x=>x.entryId===d.id);return [
  ['Record ID',d.id],['Status',r?'Cancelled / corrected':'Recorded (not a bank confirmation)'],['Type',d.kind],['Site',siteLabel(d.site)],['Worker',workers.find(w=>w.id===d.workerId)?.name||d.workerId||''],['Date',d.date],['Party',d.party],['AmountPaise',d.amountPaise],['Method',d.method],['Reference',d.reference||''],['Prior work date',d.workDate||''],...(r?[['Correction reason',r.reason]]:[])
 ]}
@@ -246,9 +261,16 @@ function openReceipt(d){if(!member||!entries.some(e=>e.id===d.id)||(member.role=
 }
 $('closeReceipt').onclick=()=>{$('receiptDialog').close();receiptRecord=null;$('receiptBody').replaceChildren()};
 $('receiptDialog').addEventListener('close',()=>{receiptRecord=null;$('receiptBody').replaceChildren()});
-$('downloadReceipt').onclick=async()=>{if(!confirmExport()||!await exportAccess())return;const d=entries.find(e=>e.id===receiptRecord);if(d&&(member.role==='admin'||d.workerId===member.workerId))saveCsv(PSHisaabReport.csvRows([['PS Construction - New register record'],...recordRows(d)]),'PS-Hisaab-record.csv')};
-$('printReceipt').onclick=async()=>{if(window.HisaabNative||!confirmExport()||!await exportAccess()||!$('receiptDialog').open)return;document.body.classList.add('printing-receipt');try{window.print()}finally{document.body.classList.remove('printing-receipt')}};
-$('export').onclick=async()=>{if(member?.role!=='admin'||!confirmExport()||!await exportAccess()||member?.role!=='admin')return;const reversed=new Set(reversals.map(x=>x.entryId));saveCsv(PSHisaabReport.csvRows([['ID','Type','Site','Worker','AmountPaise','Date','Party','Method','Reference','Status','PriorWorkDate'],...entries.map(x=>[x.id,x.kind,x.site,x.workerId,x.amountPaise,x.date,x.party,x.method,x.reference,reversed.has(x.id)?'cancelled':'active',x.workDate||''])]),'PS-Hisaab-private.csv')};
+async function reviewedReceipt(){
+ const id=receiptRecord,scope=exportSnapshot();if(!id||!$('receiptDialog').open||!confirmExport())return null;
+ const authorized=await exportAccess();if(!authorized||!authorized())return null;
+ if(receiptRecord!==id||!$('receiptDialog').open||!sameExportSnapshot(scope)){exportChanged();return null}
+ const d=entries.find(e=>e.id===id);
+ return d&&(member.role==='admin'||d.workerId===member.workerId)?{d,authorized,scope,id}:null;
+}
+$('downloadReceipt').onclick=async()=>{const result=await reviewedReceipt();if(!result||!result.authorized()||receiptRecord!==result.id||!sameExportSnapshot(result.scope)||!$('receiptDialog').open)return;saveCsv(PSHisaabReport.csvRows([['PS Construction - New register record'],...recordRows(result.d)]),'PS-Hisaab-record.csv')};
+$('printReceipt').onclick=async()=>{if(window.HisaabNative)return;const result=await reviewedReceipt();if(!result||!result.authorized()||receiptRecord!==result.id||!sameExportSnapshot(result.scope)||!$('receiptDialog').open)return;document.body.classList.add('printing-receipt');try{window.print()}finally{document.body.classList.remove('printing-receipt')}};
+$('export').onclick=async()=>{if(member?.role!=='admin')return;const scope=exportSnapshot();if(!confirmExport())return;const authorized=await exportAccess();if(!authorized||!authorized()||member?.role!=='admin')return;if(!sameExportSnapshot(scope)){exportChanged();return}const reversed=new Set(reversals.map(x=>x.entryId));saveCsv(PSHisaabReport.csvRows([['ID','Type','Site','Worker','AmountPaise','Date','Party','Method','Reference','Status','PriorWorkDate'],...entries.map(x=>[x.id,x.kind,x.site,x.workerId,x.amountPaise,x.date,x.party,x.method,x.reference,reversed.has(x.id)?'cancelled':'active',x.workDate||''])]),'PS-Hisaab-private.csv')};
 renderLang();
 try{
   // Fail closed until the rules, trusted membership bootstrap and migration have been approved and verified.
