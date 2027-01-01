@@ -78,6 +78,17 @@ test('duplicate records cannot double count expenses or daily earnings',()=>{
  const normal=r.report({...period,entries:[e,{...e,id:'y',amountPaise:20000}],workDays:[base,{...base,date:'2026-12-30'}]});
  assert.equal(normal.wagesPaise,30000);assert.equal(normal.earnedPaise,300000);
 });
+test('a conflicting ledger identity cannot hide outside the visible report scope',()=>{
+ const included={id:'same',date:'2026-12-29',site:'main',kind:'wages',workerId:'labour1',amountPaise:10000};
+ const data={...period,site:'main',workerId:'labour1'};
+ for(const changed of [{date:'2027-01-01'}, {site:'second'}, {workerId:'another'}]){
+  const pair=[included,{...included,...changed,amountPaise:20000}];
+  assert.throws(()=>r.report({...data,entries:pair}),/duplicate-record/);
+  assert.throws(()=>r.periodCsv({...data,entries:pair},{siteLabel:'Synthetic',role:'worker'}),/duplicate-record/);
+ }
+ const unrelated={...included,id:'other',site:'second'};
+ assert.equal(r.report({...data,entries:[included,unrelated]}).wagesPaise,10000);
+});
 test('period totals never omit the corresponding worker detail row',()=>{
  const e={id:'w',date:'2026-12-29',site:'main',kind:'wages',workerId:'labour1',amountPaise:10000};
  for(const row of [{...e,workerId:''},{...e,workerId:undefined},{...e,workerId:'missing'}]){

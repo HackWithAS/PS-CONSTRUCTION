@@ -28,6 +28,10 @@ function report({entries,reversals,workDays,workers,from,to,site='',workerId=''}
  // Check IDs before removing cancelled originals so duplicated IDs cannot
  // disappear behind one reversal. Unknown active kinds cannot be totaled.
  unique(periodEntries,e=>id(e.id));
+ // A single document identity cannot have two different histories. If
+ // another copy of an included entry falls outside the report period/site
+ // or assigned worker, filtering it out would conceal the ambiguity.
+ for(const e of periodEntries)if((originals.get(e.id)||[]).length!==1)throw Error('duplicate-record');
  const active=periodEntries.filter(e=>!voidIds.has(e.id));
  for(const e of active)if(!['receipt','material','wages','advance','other'].includes(e.kind))throw Error('report-record');
  unique(days,d=>JSON.stringify([id(d.workerId),d.date]));
