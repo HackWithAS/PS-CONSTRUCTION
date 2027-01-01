@@ -2,7 +2,7 @@
 (() => {
 const $=id=>document.getElementById(id);
 const text=(id,s)=>{$(id).textContent=s};
-let lang=1,auth,db,user,member,stages=[],workers=[],entries=[],reversals=[],workDays=[],ledger,workRegister,invitesService,sitesService,recovery,pending,operationId,busy=false,serial=0,creatingAccount=false,issuedInvite=null,invitationRows=[],memberRows=[],customSites=[],workerChanges=[],editingWorker=null,checkingAccess=false,receiptRecord=null,verificationUser=null,verificationBusy=false,lastVerificationAt=0;
+let lang=1,auth,db,user,member,stages=[],workers=[],entries=[],reversals=[],workDays=[],ledger,workRegister,invitesService,sitesService,recovery,pending,operationId,busy=false,serial=0,loadAttempt=0,creatingAccount=false,issuedInvite=null,invitationRows=[],memberRows=[],customSites=[],workerChanges=[],editingWorker=null,checkingAccess=false,receiptRecord=null,verificationUser=null,verificationBusy=false,lastVerificationAt=0;
 const tr=x=>x.split('|')[lang]||x.split('|')[0];
 const T={
  receipt:'Money received|पैसा मिला|Paisa mila',material:'Materials|सामान|Samaan',wages:'Wages|मज़दूरी|Mazdoori',advance:'Advance|एडवांस|Advance',other:'Other expense|अन्य खर्च|Aur kharcha',
@@ -44,7 +44,7 @@ $('language').addEventListener('change',()=>{lang=Number($('language').value);re
 $('worker').addEventListener('change',workDateChoices);
 $('search').addEventListener('input',renderEntries);
 function clear(){serial++;verificationUser=null;verificationBusy=false;$('verifyPanel').hidden=true;$('loginForm').hidden=false;receiptRecord=null;if($('receiptDialog').open)$('receiptDialog').close();$('receiptBody').replaceChildren();checkingAccess=false;user=null;member=null;ledger=null;workRegister=null;invitesService=null;sitesService=null;customSites=[];workerChanges=[];editingWorker=null;if($('workerEditDialog').open)$('workerEditDialog').close();invitationRows=[];memberRows=[];issuedInvite=null;recovery=null;stages=[];workers=[];entries=[];reversals=[];workDays=[];pending=null;operationId=null;busy=false;$('saveReview').disabled=$('cancelReview').disabled=false;$('login').hidden=false;$('app').hidden=true;$('adminPanel').hidden=true;$('workerPanel').hidden=true;$('password').value='';$('inviteEmail').value='';text('inviteResult','');$('recoveryNotice').hidden=true;$('entryForm').reset();for(const id of ['workerForm','workerEditForm','workForm','newSiteForm','inviteForm'])$(id).reset();for(const id of ['reviewText','dialogStatus','recoveryText'])text(id,'');for(const id of ['worker','workDate','dayWorker','inviteWorker','editWorkerSite','workerSite','site','stage','reportSite'])$(id).replaceChildren();$('search').value='';$('date').value=$('dayDate').value=dateStr(new Date());if($('reviewDialog').open)$('reviewDialog').close();for(const id of ['stages','totals','entries','workerData','workerList','workerChanges','workDayList','myWorkDays','inviteList','memberList','periodTotals','periodWorkers'])$(id).replaceChildren();}
-const list=async q=>(await q.get({source:'server'})).docs.map(d=>({id:d.id,...d.data()}));
+const list=async q=>(await q.get({source:'server'})).docs.map(d=>({...d.data(),id:d.id}));
 function render(){
  if(!member)return;
  $('accountName').textContent=member.role==='admin'?tr('Admin|प्रबंधक|Admin'):tr('Worker|मज़दूर|Worker');
@@ -76,22 +76,27 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)verifySess
 window.addEventListener('focus',verifySession);
 setInterval(verifySession,60000);
 async function load(){
- const token=serial,who=user?.uid,role=member?.role;if(!who||!role)throw Error('auth');
+ const token=serial,attempt=++loadAttempt,sessionUser=user,sessionMember=member,who=user?.uid,role=member?.role;
+ const isCurrent=()=>!!who&&serial===token&&loadAttempt===attempt&&user===sessionUser&&member===sessionMember&&auth?.currentUser===sessionUser;
+ if(!who||!role)throw Error('auth');
+ if(!isCurrent())return;
+ try{
  const current=await db.collection('psHisaabMembers').doc(who).get({source:'server'});
- if(serial!==token||user?.uid!==who)return;
+ if(!isCurrent())return;
  if(!current.exists||current.data().active!==true||current.data().role!==role||(role==='worker'&&current.data().workerId!==member.workerId)){await auth.signOut();throw Error('membership')}
  if(role==='admin'){
   const [s,w,e,r,d,iv,mr,cs,wc]=await Promise.all(['psHisaabStages','psHisaabWorkers','psHisaabEntries','psHisaabReversals','psHisaabWorkDays','psHisaabInvites','psHisaabMembers','psHisaabSites','psHisaabWorkerChanges'].map(c=>list(db.collection(c))));
-  if(serial!==token||user?.uid!==who)return;
+  if(!isCurrent())return;
   customSites=cs;stages=s.sort((a,b)=>allSites().indexOf(a.site)-allSites().indexOf(b.site)||a.id.localeCompare(b.id));workers=w.map(({id,name,site,dailyRatePaise,active,revision})=>({id,name,site,dailyRatePaise,active,revision}));workerChanges=wc;entries=e;reversals=r;workDays=d;invitationRows=iv;memberRows=mr;
  }else{
   const wid=member.workerId;const [newProfile,e,r,d]=await Promise.all([db.collection('psHisaabWorkers').doc(wid).get({source:'server'}),...['psHisaabEntries','psHisaabReversals','psHisaabWorkDays'].map(c=>list(db.collection(c).where('workerId','==',wid)))]);
-  if(serial!==token||user?.uid!==who)return;
-  entries=e;reversals=r;workDays=d;workers=newProfile.exists?[{id:wid,...newProfile.data()}]:[];const target=$('workerData');target.replaceChildren(make('h3',String(newProfile.data()?.name||tr('My record|मेरा हिसाब|Mera record'))));
+  if(!isCurrent())return;
+  entries=e;reversals=r;workDays=d;workers=newProfile.exists?[{...newProfile.data(),id:wid}]:[];const target=$('workerData');target.replaceChildren(make('h3',String(newProfile.data()?.name||tr('My record|मेरा हिसाब|Mera record'))));
   if(!newProfile.exists){target.append(make('p',tr('Worker profile unavailable. Contact the owner.|मज़दूर प्रोफ़ाइल नहीं मिली। मालिक से बात करें।|Worker profile nahi mila. Owner se baat karein.')))}
   target.append(make('p',tr('This account shows only the new register. Old records are archived privately.|इस खाते में सिर्फ नई बही दिखती है। पुराने रिकॉर्ड निजी संग्रह में हैं।|Yeh account sirf nayi bahi dikhata hai. Purane records private archive mein hain.'),'muted'));
  }
  choices();render();$('login').hidden=true;$('app').hidden=false;
+ }catch(error){if(isCurrent())throw error}
 }
 async function onAuth(u){
  if(creatingAccount&&u)return;
@@ -114,8 +119,8 @@ async function onAuth(u){
   invitesService=PSHisaabInvites.service(db,()=>firebase.firestore.FieldValue.serverTimestamp(),ms=>firebase.firestore.Timestamp.fromMillis(ms),u.uid);
   sitesService=PSHisaabSites.service(db,()=>firebase.firestore.FieldValue.serverTimestamp(),u.uid);
   if(member.role==='admin')recovery=PSHisaabRecovery.create(localStorage,crypto,u.uid);
-  await load();msg('');showRecovery();
- }catch(e){clear();msg(T.error)}
+  await load();if(serial!==token||user!==u||auth?.currentUser!==u)return;msg('');showRecovery();
+ }catch(e){if(serial===token&&auth?.currentUser===u){clear();msg(T.error)}}
 }
 $('loginForm').onsubmit=async e=>{e.preventDefault();if(!auth||creatingAccount||verificationUser){msg(T.error);return}try{await auth.signInWithEmailAndPassword($('email').value.trim(),$('password').value);$('password').value=''}catch(e){msg(T.login)}};
 function verificationCurrent(who,token){return verificationUser===who&&serial===token&&!!who&&(!('currentUser' in auth)||auth.currentUser===who)}

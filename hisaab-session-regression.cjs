@@ -121,3 +121,79 @@ test('retry does not return an identifier whose marker changed while hashing',as
  await assert.rejects(waiting,/pending-other-operation/);
  assert.deepEqual(one.read(),replacement);
 });
+
+// A collection payload can contain an id field, but it is not the
+// authoritative Firestore document identifier. Test server-only reads and
+// the real mounted load function, using synthetic snapshots.
+const loadSource=source.slice(source.indexOf('const list='),source.indexOf('const list=')+source.slice(source.indexOf('const list=')).indexOf('\n'))+'\n'+source.slice(source.indexOf('async function load(){'),source.indexOf('async function onAuth('));
+function loadMock(role='admin'){
+ const batches=[],calls=[],nodes={};let activeBatch=0;
+ const account={uid:'owner'},membership={active:true,role,workerId:'worker-one'};
+ const doc=(id,data)=>({id,exists:true,data:()=>data});
+ const empty={docs:[]};
+ const payload={psHisaabEntries:{docs:[doc('entry-one',{id:'other-entry',amountPaise:100})]},
+  psHisaabWorkers:{docs:[doc('worker-one',{id:'other-worker',name:'Synthetic worker',site:'main'})]}};
+ const ctx={serial:1,loadAttempt:0,user:account,member:membership,auth:{currentUser:account,signOut:async()=>calls.push('signout')},
+  db:{collection(name){return {doc(id){return {get:async options=>{assert.equal(options.source,'server');
+    if(name==='psHisaabMembers')return doc(id,{...membership});
+    assert.equal(name,'psHisaabWorkers');return doc(id,{id:'other-worker',name:'Synthetic worker',site:'main'});
+   }}},where(){return this},get(options){assert.equal(options.source,'server');
+    const b=batches[activeBatch];return b?b.promise.then(x=>x[name]||empty):Promise.resolve(payload[name]||empty)}}}},
+  stages:[],customSites:[],workers:[],entries:[],reversals:[],workDays:[],workerChanges:[],invitationRows:[],memberRows:[],
+  allSites:()=>['main'],choices:()=>calls.push('choices'),render:()=>calls.push('render'),
+  $:id=>nodes[id]??={hidden:false,replaceChildren(){},append(){}},make:()=>({}),tr:s=>s.split('|')[0]};
+ vm.runInNewContext(loadSource,ctx);
+ return {ctx,calls,batch(index){activeBatch=index;return batches[index]=deferred()},doc};
+}
+test('admin collection snapshot uses actual document IDs, not payload id',async()=>{
+ const m=loadMock();await m.ctx.load();
+ assert.equal(m.ctx.entries[0].id,'entry-one');
+ assert.equal(m.ctx.workers[0].id,'worker-one');
+});
+test('worker profile keeps the authorized document ID even if payload includes another id',async()=>{
+ const m=loadMock('worker');await m.ctx.load();
+ assert.equal(m.ctx.workers[0].id,'worker-one');
+ assert.equal(m.ctx.entries[0].id,'entry-one');
+});
+test('slower old refresh cannot overwrite the last requested data snapshot',async()=>{
+ const m=loadMock(),old=m.batch(0);
+ const first=m.ctx.load();await flush();
+ const recent=m.batch(1),second=m.ctx.load();await flush();
+ recent.resolve({psHisaabEntries:{docs:[m.doc('new',{amountPaise:200})]}});await second;
+ old.resolve({psHisaabEntries:{docs:[m.doc('old',{amountPaise:100})]}});await first;
+ assert.equal(m.ctx.entries[0].id,'new');
+ assert.equal(m.calls.filter(x=>x==='render').length,1);
+});
+test('stale failed refresh is silent after a newer snapshot is loaded',async()=>{
+ const m=loadMock(),old=m.batch(0),first=m.ctx.load();await flush();
+ const recent=m.batch(1),second=m.ctx.load();await flush();
+ recent.resolve({});await second;
+ old.reject(Error('synthetic offline'));await first;
+ assert.equal(m.calls.filter(x=>x==='render').length,1);
+});
+test('SDK changes before listener cannot mount the prior account snapshot',async()=>{
+ const m=loadMock(),old=m.batch(0),first=m.ctx.load();await flush();
+ m.ctx.auth.currentUser={uid:'replacement'};
+ old.resolve({psHisaabEntries:{docs:[m.doc('old',{amountPaise:100})]}});await first;
+ assert.equal(m.ctx.entries.length,0);assert.deepEqual(m.calls,[]);
+});
+test('old membership denial cannot sign out a newer loaded refresh',async()=>{
+ const m=loadMock(),membership=deferred(),collection=m.ctx.db.collection;
+ let count=0;
+ m.ctx.db.collection=name=>name==='psHisaabMembers'?{...collection(name),doc:id=>({get:()=>++count===1?membership.promise:Promise.resolve(m.doc(id,{active:true,role:'admin'}))})}:collection(name);
+ const first=m.ctx.load();await flush();await m.ctx.load();
+ membership.resolve({exists:false});await first;
+ assert.equal(m.calls.filter(x=>x==='render').length,1);
+ assert.equal(m.calls.includes('signout'),false);
+});
+test('latest refresh failure still reaches caller, without mounting false success',async()=>{
+ const m=loadMock(),batch=m.batch(0),result=m.ctx.load();await flush();
+ batch.reject(Error('synthetic offline'));await assert.rejects(result,/synthetic offline/);
+ assert.deepEqual(m.calls,[]);
+});
+test('same UID replacement Auth object is not the original verified session',async()=>{
+ const m=loadMock(),old=m.batch(0),first=m.ctx.load();await flush();
+ m.ctx.auth.currentUser={uid:'owner'};
+ old.resolve({psHisaabEntries:{docs:[m.doc('old',{amountPaise:100})]}});await first;
+ assert.equal(m.ctx.entries.length,0);assert.deepEqual(m.calls,[]);
+});
